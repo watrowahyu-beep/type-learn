@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ketik Petualang - Game Edukasi Mengetik Anak</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-sky-900 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ==================== LAYAR UTAMA (MENU) ==================== -->
+  <div id="menuScreen" class="flex-1 flex items-center justify-center p-3 sm:p-6 bg-gradient-to-b from-sky-400 via-cyan-300 to-amber-100">
+    <div class="w-full max-w-4xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-amber-400 p-5 sm:p-8 relative overflow-hidden">
+      
+      <!-- Dekorasi sudut -->
+      <div class="absolute -top-10 -right-10 w-36 h-36 bg-yellow-300/40 rounded-full pointer-events-none"></div>
+      <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-sky-300/40 rounded-full pointer-events-none"></div>
+
+      <!-- Judul Utama -->
+      <div class="text-center mb-6 relative z-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-400 text-amber-800 font-extrabold text-xs sm:text-sm mb-2 shadow-sm">
+          <span>🎮 Belajar Mengetik Bahasa Indonesia • Level 1 – 1.000</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-display font-bold text-sky-700 drop-shadow-sm tracking-wide">
+          Ketik Petualang
+        </h1>
+        <p class="text-slate-600 font-bold text-sm sm:text-base mt-1">
+          Ketik kata pada hewan laut atau meteor angkasa, pecahkan cerita tiap 10 level!
+        </p>
+      </div>
+
+      <!-- Input Nama Pemain & Profil -->
+      <div class="bg-sky-50 rounded-2xl p-4 sm:p-5 border-2 border-sky-200 mb-6 relative z-10">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+          <div class="flex-1">
+            <label for="playerNameInput" class="block text-xs sm:text-sm font-extrabold text-sky-900 uppercase tracking-wider mb-1">
+              👦👧 Nama Petualang Cilik
+            </label>
+            <input
+              id="playerNameInput"
+              type="text"
+              maxlength="20"
+              placeholder="Ketik namamu di sini..."
+              class="w-full px-4 py-3 rounded-xl border-2 border-sky-300 focus:border-amber-400 focus:outline-none text-base sm:text-lg font-extrabold text-slate-800 bg-white shadow-inner"
+            />
+          </div>
+          <div id="savedProfilesWrap" class="hidden sm:w-56">
+            <label for="savedProfilesSelect" class="block text-xs font-extrabold text-sky-900 uppercase tracking-wider mb-1">
+              Profil Tersimpan
+            </label>
+            <select id="savedProfilesSelect" class="w-full px-3 py-3 rounded-xl border-2 border-sky-300 bg-white font-bold text-slate-700 text-sm focus:outline-none">
+              <option value="">-- Pilih Pemain --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Info Lanjutkan Level Tersimpan -->
+        <div id="continueBanner" class="hidden mt-3 pt-3 border-t border-sky-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-bold text-emerald-700">
+            ✨ Progres ditemukan: <span id="continueInfoText" class="font-extrabold">Level 1</span>
+          </div>
+          <button type="button" onclick="startGame(true)" class="btn-3d px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow border-b-4 border-emerald-700">
+            ▶ Lanjutkan Level Terakhir
+          </button>
+        </div>
+      </div>
+
+      <!-- Pilihan 2 Mode Permainan -->
+      <div class="mb-6 relative z-10">
+        <h2 class="text-center font-display font-bold text-lg sm:text-xl text-slate-700 mb-3">
+          Pilih Dunia Petualanganmu:
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          
+          <!-- Mode 1: Nelayan -->
+          <div
+            id="cardModeSea"
+            onclick="selectMode('sea')"
+            class="cursor-pointer rounded-2xl p-4 sm:p-5 border-4 border-amber-400 bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-lg transition-all transform hover:scale-[1.02] relative"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-full bg-amber-400 text-amber-950 font-extrabold text-xs uppercase">Mode 1</span>
+              <span id="badgeModeSea" class="px-2.5 py-0.5 rounded-full bg-white text-blue-700 font-extrabold text-xs">✓ Dipilih</span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-5xl animate-float">⛵</div>
+              <div>
+                <h3 class="font-display text-xl sm:text-2xl font-bold">Petualangan Nelayan</h3>
+                <p class="text-sky-100 text-xs sm:text-sm font-semibold mt-0.5">
+                  Naiki perahu dengan senjata Harpoon melawan ikan, gurita, hiu & paus di dalam laut!
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 2: Pesawat Angkasa -->
+          <div
+            id="cardModeSpace"
+            onclick="selectMode('space')"
+            class="cursor-pointer rounded-2xl p-4 sm:p-5 border-4 border-transparent bg-gradient-to-br from-indigo-700 via-purple-800 to-slate-900 text-white shadow-lg opacity-85 hover:opacity-100 transition-all transform hover:scale-[1.02] relative"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-full bg-fuchsia-400 text-purple-950 font-extrabold text-xs uppercase">Mode 2</span>
+              <span id="badgeModeSpace" class="hidden px-2.5 py-0.5 rounded-full bg-white text-purple-800 font-extrabold text-xs">✓ Dipilih</span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-5xl animate-float">🚀</div>
+              <div>
+                <h3 class="font-display text-xl sm:text-2xl font-bold">Penjelajah Angkasa</h3>
+                <p class="text-purple-200 text-xs sm:text-sm font-semibold mt-0.5">
+                  Kemudikan pesawat luar angkasa dengan laser melawan meteor & pesawat alien UFO!
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Utama -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center items-center relative z-10">
+        <button
+          type="button"
+          onclick="startGame(false)"
+          class="btn-3d w-full sm:w-auto flex-1 max-w-xs py-3.5 px-6 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-bold text-xl shadow-lg border-b-4 border-orange-700 flex items-center justify-center gap-2"
+        >
+          <span>🚀 MULAI LEVEL 1</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openHistoryModal()"
+          class="btn-3d w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-display font-bold text-lg shadow-lg border-b-4 border-sky-800 flex items-center justify-center gap-2"
+        >
+          <span>🏆 Riwayat & Skor</span>
+        </button>
+      </div>
+
+      <!-- Panduan Singkat -->
+      <div class="mt-5 text-center text-xs text-slate-500 font-bold">
+        💡 Mendukung Keyboard Laptop/Chromebook & Keyboard Layar Sentuh untuk HP/Tablet.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LAYAR PERMAINAN (GAMEPLAY) ==================== -->
+  <div id="gameScreen" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden bg-slate-950">
+    
+    <!-- HUD Atas -->
+    <header class="bg-slate-900/95 border-b-2 border-slate-700 px-3 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shadow-md">
+      
+      <!-- Kiri: Nama, Nyawa (3 Live Poin), Level -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-700">
+          <span id="hudModeIcon" class="text-lg">⛵</span>
+          <span id="hudPlayerName" class="text-white font-extrabold text-xs sm:text-sm truncate max-w-[90px] sm:max-w-[140px]">Pemain</span>
+        </div>
+
+        <!-- 3 Live Poin -->
+        <div id="hudLives" class="flex items-center gap-1 bg-rose-950/80 px-2.5 py-1 rounded-xl border border-rose-700" title="Live Poin (Nyawa)">
+          <span class="text-base sm:text-lg">❤️</span>
+          <span class="text-base sm:text-lg">❤️</span>
+          <span class="text-base sm:text-lg">❤️</span>
+        </div>
+
+        <!-- Level -->
+        <div class="bg-amber-400 text-amber-950 px-3 py-1 rounded-xl font-display font-bold text-xs sm:text-sm shadow">
+          Lv. <span id="hudLevel">1</span><span class="opacity-70">/1000</span>
+        </div>
+      </div>
+
+      <!-- Tengah: Progres Cerita & Target Kata Aktif -->
+      <div class="hidden md:flex items-center gap-3">
+        <div class="bg-slate-800 px-3 py-1 rounded-xl border border-slate-700 text-xs font-bold text-cyan-300">
+          📖 Cerita: <span id="hudStoryProgress" class="text-white">0/10</span> Lv
+        </div>
+        <div class="bg-slate-800 px-3 py-1 rounded-xl border border-slate-700 text-xs font-bold text-emerald-300">
+          🎯 Target: <span id="hudActiveWord" class="text-amber-300 font-extrabold tracking-wider uppercase">-</span>
+        </div>
+      </div>
+
+      <!-- Kanan: Skor, Akurasi, Tombol Kontrol -->
+      <div class="flex items-center gap-2">
+        <div class="bg-slate-800 px-3 py-1 rounded-xl border border-slate-700 text-right">
+          <div class="text-[10px] text-slate-400 font-bold uppercase leading-none">Skor</div>
+          <div id="hudScore" class="text-amber-400 font-display font-bold text-sm sm:text-base leading-tight">0</div>
+        </div>
+
+        <div class="hidden sm:block bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-700 text-right">
+          <div class="text-[10px] text-slate-400 font-bold uppercase leading-none">Tepat</div>
+          <div id="hudAccuracy" class="text-emerald-400 font-display font-bold text-sm leading-tight">100%</div>
+        </div>
+
+        <!-- Toggle Keyboard Layar (HP) -->
+        <button
+          type="button"
+          onclick="toggleVirtualKeyboard()"
+          id="btnToggleVKB"
+          title="Tampilkan/Sembunyikan Keyboard Layar"
+          class="p-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm shadow"
+        >
+          ⌨️
+        </button>
+
+        <!-- Toggle Suara -->
+        <button
+          type="button"
+          onclick="toggleMute()"
+          id="btnMute"
+          title="Suara Efek"
+          class="p-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm"
+        >
+          🔊
+        </button>
+
+        <!-- Tombol Pause -->
+        <button
+          type="button"
+          onclick="pauseGame()"
+          title="Jeda Permainan"
+          class="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm"
+        >
+          ⏸️
+        </button>
+      </div>
+    </header>
+
+    <!-- Area Canvas 2D Utama -->
+    <main id="canvasContainer" class="flex-1 relative w-full overflow-hidden">
+      <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+      <!-- Notifikasi Toast Melayang (Combo / Level Up) -->
+      <div id="gameToast" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-display font-bold text-sm sm:text-base shadow-lg opacity-0 transition-opacity duration-300 z-10">
+        Level Naik!
+      </div>
+    </main>
+
+    <!-- Virtual Keyboard Layar Sentuh (Otomatis muncul di HP / bisa di-toggle) -->
+    <section id="virtualKeyboard" class="hidden bg-slate-900 border-t-2 border-slate-700 p-1.5 sm:p-2.5 z-20 select-none">
+      <div class="max-w-3xl mx-auto flex flex-col gap-1.5" id="vkbRows"></div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL CERITA (SETIAP KELIPATAN 10 LEVEL) ==================== -->
+  <div id="storyModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-2xl bg-gradient-to-b from-amber-50 to-white rounded-3xl border-4 border-amber-400 shadow-2xl p-4 sm:p-6 text-center relative my-auto">
+      
+      <!-- Header Tantangan Paragraf -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-amber-950 font-extrabold text-xs uppercase tracking-wider">
+          <span>📖 Tantangan Cerita Level <span id="storyLevelBadge">10</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="bg-slate-900 text-amber-300 px-3 py-1 rounded-xl font-display font-bold text-xs sm:text-sm border border-amber-400">
+            Skor: <span id="storyLiveScore" class="text-white">0</span>
+          </div>
+          <div id="storyTimerBadge" class="bg-rose-600 text-white px-3 py-1 rounded-xl font-display font-bold text-xs sm:text-sm shadow">
+            ⏱️ <span id="storyTimerText">05:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-2.5 mb-2">
+        <span id="storyIllustration" class="text-3xl">⛵</span>
+        <h2 id="storyTitle" class="text-xl sm:text-2xl font-display font-bold text-sky-800">Kisah Petualangan Baru</h2>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 font-bold mb-3">
+        Ketik ulang seluruh paragraf cerita di bawah ini untuk lanjut ke Level <span id="storyNextLevelText" class="text-emerald-700 font-extrabold">11</span>!
+        <span class="block text-[11px] text-rose-600 mt-0.5">⚠️ Hati-hati: Setiap huruf yang salah mengurangi 15 poin skor!</span>
+      </p>
+
+      <!-- Kotak Paragraf Interaktif yang Harus Diketik -->
+      <div id="storyTextBox" class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-sky-300 shadow-inner mb-3 text-left leading-relaxed sm:leading-loose text-base sm:text-lg font-bold tracking-wide select-none">
+        <span id="storyTypedSpan" class="text-emerald-600 bg-emerald-50 rounded"></span><span id="storyCursorSpan" class="bg-amber-300 text-slate-900 px-0.5 rounded underline decoration-2 decoration-rose-500"></span><span id="storyRemainSpan" class="text-slate-700"></span>
+      </div>
+
+      <!-- Bar Progres Pengetikan Paragraf -->
+      <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-3">
+        <div id="storyTypingProgressBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+      </div>
+
+      <!-- Input Transparan / Bantuan Fokus untuk Keyboard HP -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="focusStoryMobileInput()" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-xs border border-sky-300">
+          ⌨️ Munculkan Keyboard HP
+        </button>
+
+        <div id="storyFeedbackStatus" class="text-xs font-extrabold text-slate-500">
+          Ketik huruf yang disorot kuning...
+        </div>
+
+        <button id="btnRetryStory" type="button" onclick="retryStoryChallenge()" class="hidden px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow">
+          🔄 Ulangi Tantangan Paragraf
+        </button>
+      </div>
+
+      <!-- Input tersembunyi agar HP bisa memunculkan keyboard sistem saat mengetik paragraf -->
+      <input id="storyHiddenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="opacity-0 w-1 h-1 absolute -z-10" />
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PAUSE ==================== -->
+  <div id="pauseModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-white rounded-3xl border-4 border-sky-400 shadow-2xl p-6 text-center">
+      <div class="text-5xl mb-2">⏸️</div>
+      <h2 class="text-2xl font-display font-bold text-slate-800 mb-4">Permainan Dijeda</h2>
+      <div class="flex flex-col gap-3">
+        <button type="button" onclick="resumeGame()" class="btn-3d py-3 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-lg border-b-4 border-emerald-700">
+          ▶ Lanjutkan Main
+        </button>
+        <button type="button" onclick="restartCurrentGame()" class="btn-3d py-3 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-lg border-b-4 border-amber-600">
+          🔄 Ulangi dari Level 1
+        </button>
+        <button type="button" onclick="returnToMenu()" class="btn-3d py-3 px-5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-bold text-lg border-b-4 border-slate-400">
+          🏠 Simpan & Ke Menu Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GAME OVER / TAMAT ==================== -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white rounded-3xl border-4 border-rose-400 shadow-2xl p-6 text-center">
+      <div id="gameOverEmoji" class="text-6xl mb-2">🌊</div>
+      <h2 id="gameOverTitle" class="text-3xl font-display font-bold text-rose-600 mb-1">Petualangan Berakhir!</h2>
+      <p id="gameOverSubtitle" class="text-slate-600 font-bold text-sm mb-4">Jangan menyerah, ayo berlatih mengetik lagi!</p>
+
+      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 mb-5 text-left">
+        <div>
+          <div class="text-xs text-slate-400 font-bold uppercase">Pemain</div>
+          <div id="endPlayerName" class="font-extrabold text-slate-800 truncate">-</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-bold uppercase">Level Tercapai</div>
+          <div id="endLevel" class="font-display font-bold text-sky-600 text-lg">1</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-bold uppercase">Total Skor</div>
+          <div id="endScore" class="font-display font-bold text-amber-600 text-lg">0</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-bold uppercase">Ketepatan & KPM</div>
+          <div id="endStats" class="font-extrabold text-emerald-600 text-sm">100% • 0 KPM</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button type="button" onclick="restartCurrentGame()" class="btn-3d flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-lg border-b-4 border-emerald-700">
+          🔄 Main Lagi
+        </button>
+        <button type="button" onclick="returnToMenu()" class="btn-3d flex-1 py-3 px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-display font-bold text-lg border-b-4 border-sky-700">
+          🏠 Menu Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RIWAYAT PEMAIN & PAPAN SKOR ==================== -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-4xl bg-white rounded-3xl border-4 border-sky-400 shadow-2xl p-5 sm:p-7 flex flex-col max-h-[90vh]">
+      
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b-2 border-slate-100">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-sky-800">🏆 Riwayat Pemain & Papan Skor</h2>
+          <p class="text-xs sm:text-sm text-slate-500 font-bold">Catatan perkembangan belajar mengetik seluruh pemain</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportHistoryCSV()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold text-xs sm:text-sm">
+            📥 Unduh CSV
+          </button>
+          <button type="button" onclick="clearAllHistory()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs sm:text-sm">
+            🗑️ Hapus
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-sm">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat -->
+      <div class="flex-1 overflow-auto mt-4 rounded-2xl border-2 border-slate-200">
+        <table class="w-full text-left border-collapse min-w-[600px]">
+          <thead class="bg-sky-100 text-sky-900 text-xs uppercase font-extrabold sticky top-0">
+            <tr>
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Nama Pemain</th>
+              <th class="py-3 px-4">Mode</th>
+              <th class="py-3 px-4">Level</th>
+              <th class="py-3 px-4">Total Skor</th>
+              <th class="py-3 px-4">Ketepatan</th>
+              <th class="py-3 px-4">Waktu Bermain</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm font-bold text-slate-700">
+            <!-- Diisi otomatis via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT UTAMA GAME ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. KAMUS KATA BAHASA INDONESIA BERDASARKAN JUMLAH HURUF (2 - 14+ HURUF)
+     * =========================================================================
+     */
+    const WORD_BY_LENGTH = {
+      2: ["di", "ke", "ya", "ku", "mu", "ia", "si", "om", "es", "mi"],
+      3: [
+        "air", "api", "ibu", "tas", "rak", "ban", "bis", "jam", "teh", "jus",
+        "mie", "ubi", "dua", "iga", "gua", "kue", "mas", "pos", "rel", "sop",
+        "ulu", "vas", "wol", "zat", "abu", "ayo", "bak", "cat", "dan", "gol"
+      ],
+      4: [
+        "ikan", "laut", "bola", "buku", "meja", "daun", "akar", "awan", "paus",
+        "kapal", "pasir", "udang", "bumi", "biru", "apel", "roti", "susu", "nasi",
+        "kuda", "rusa", "ayam", "bebek", "topi", "baju", "dasi", "kaos", "jari",
+        "mata", "kaki", "gigi", "pipi", "dahi", "lagu", "nada", "tari", "seni"
+      ].filter(w => w.length === 4),
+      5: [
+        "kapal", "layar", "ombak", "pasir", "udang", "penyu", "lumba", "bulan",
+        "roket", "komet", "orbit", "surya", "merah", "hijau", "putih", "hitam",
+        "cerah", "indah", "pintar", "rajin", "hebat", "ceria", "senang", "rumah",
+        "taman", "bunga", "pohon", "hujan", "angin", "pantai", "karang", "kerang",
+        "jeruk", "mangga", "nanas", "melon", "jambu", "tomat", "bayam", "gajah",
+        "singa", "lebah", "semut", "elang", "cicak", "katak", "bebek", "angsa"
+      ].filter(w => w.length === 5),
+      6: [
+        "perahu", "buntal", "gurita", "pantai", "karang", "planet", "kuning",
+        "senang", "gambar", "menari", "nyanyi", "terbang", "renang", "pisang",
+        "anggur", "wortel", "jagung", "kucing", "burung", "domba", "merpati",
+        "pelangi", "bintang", "angkasa", "satelit", "sekolah", "belajar", "membaca",
+        "menulis", "bermain", "sahabat", "gembira", "berani", "kreatif", "mandiri",
+        "mutiara", "dermaga", "samudra", "nelayan", "kelinci", "harimau", "komodo"
+      ].filter(w => w.length === 6),
+      7: [
+        "pelangi", "bintang", "samudra", "nelayan", "pesawat", "angkasa",
+        "satelit", "sekolah", "belajar", "membaca", "menulis", "bermain",
+        "sahabat", "gembira", "kreatif", "mandiri", "mutiara", "dermaga",
+        "kelinci", "harimau", "merpati", "terumbu", "nahkoda", "galaksi",
+        "berlari", "melompat", "menolong", "berbagi", "bahagia", "semangat"
+      ].filter(w => w.length === 7),
+      8: [
+        "matahari", "kepiting", "astronot", "teleskop", "meteorit", "keluarga",
+        "disiplin", "kebaikan", "menolong", "nusantara", "pancasila", "belalang",
+        "kupukupu", "uburubur", "mercusuar", "antariksa", "menjelajah", "semangat"
+      ].filter(w => w.length === 8),
+      9: [
+        "petualang", "kejujuran", "indonesia", "orangutan", "pelabuhan",
+        "cakrawala", "gravitasi", "bimasakti", "menemukan", "bersyukur",
+        "persatuan", "keindahan", "kebersihan", "kesehatan", "kepedulian"
+      ].filter(w => w.length === 9),
+      10: [
+        "pendidikan", "lumbalumba", "tatasurya", "berprestasi", "menciptakan",
+        "berpetualang", "persahabatan", "keberanian", "ketekunan", "pengetahuan"
+      ].filter(w => w.length >= 10),
+      twoWords: [
+        "paus biru", "hiu macan", "laut biru", "kapal layar", "perahu kayu",
+        "ombak besar", "pasir putih", "pulau indah", "bintang laut", "kuda laut",
+        "terumbu karang", "nelayan hebat", "pelangi indah", "langit cerah",
+        "bintang jatuh", "roket cepat", "planet mars", "cincin saturnus",
+        "galaksi luas", "meteor api", "ufo hijau", "astronot cilik",
+        "anak pintar", "rajin belajar", "suka membaca", "buku cerita",
+        "sekolah dasar", "teman baik", "hati gembira", "anak kreatif",
+        "harimau sumatra", "komodo raksasa", "elang jawa", "merpati putih"
+      ]
+    };
+
+    // Koleksi Cerita 1 Paragraf Sederhana untuk Tantangan Ketik Setiap Kelipatan 10 Level
+    const STORIES_SEA = [
+      {
+        title: "Kapal Kecil di Teluk Biru",
+        icon: "⛵",
+        text: "Di sebuah teluk yang airnya jernih berkilau, Raka mendayung perahu kayunya dengan penuh semangat. Ia menyapa ikan kecil yang melompat riang di samping perahu. Berkat ketelitian membaca arah angin, Raka berhasil melewati arus pertama dengan selamat."
+      },
+      {
+        title: "Sahabat Penyu dan Terumbu Karang",
+        icon: "🐢",
+        text: "Saat matahari bersinar hangat di atas lautan, seekor penyu tua muncul ke permukaan untuk berterima kasih kepada nelayan cilik. Karena jarimu lincah mengetik kata demi kata, terumbu karang di dasar laut kini kembali bersih dan indah."
+      },
+      {
+        title: "Misteri Mercusuar Pulau Pelangi",
+        icon: "🗼",
+        text: "Kabut tipis menyelimuti lautan luas, namun cahaya dari mercusuar Pulau Pelangi tetap bersinar terang memandu perahu. Sang nelayan muda terus berlatih tanpa mengenal lelah menghadapi ombak yang semakin cepat."
+      },
+      {
+        title: "Nyanyian Paus Raksasa",
+        icon: "🐋",
+        text: "Di tengah samudra biru yang dalam, seekor paus biru raksasa menyanyikan lagu merdu yang menggema hingga ke permukaan air. Paus itu sangat kagum melihat kecepatan dan ketepatanmu menyelesaikan setiap tantangan."
+      },
+      {
+        title: "Harta Karun Ilmu di Dasar Laut",
+        icon: "💎",
+        text: "Setelah menempuh perjalanan panjang melintasi berbagai pulau, akhirnya perahu bersandar di dermaga keemasan. Petualangan di lautan mengajarkan kita bahwa ketekunan dan fokus adalah kunci utama meraih cita-cita."
+      }
+    ];
+
+    const STORIES_SPACE = [
+      {
+        title: "Lepas Landas Menuju Bintang",
+        icon: "🚀",
+        text: "Mesin roket menyala terang menerangi landasan pacu saat pesawatmu melesat menembus awan menuju luar angkasa. Dari jendela kokpit, Bumi terlihat seperti kelereng biru yang sangat indah dan mempesona."
+      },
+      {
+        title: "Menjelajahi Cincin Saturnus",
+        icon: "🪐",
+        text: "Pesawat antariksamu kini melintas di dekat planet Saturnus yang memiliki cincin es berkilauan. Ribuan batu angkasa melayang di sekitar jalur penerbangan, namun sinar lasermu bekerja dengan sangat akurat."
+      },
+      {
+        title: "Pesan Persahabatan dari UFO",
+        icon: "🛸",
+        text: "Di tengah galaksi Bima Sakti yang penuh bintang warna-warni, pesawat alien lucu melintas sambil memancarkan sinyal kata. Kamu berhasil membuktikan bahwa belajar mengetik Bahasa Indonesia itu sangat seru dan menyenangkan."
+      },
+      {
+        title: "Stasiun Energi Matahari",
+        icon: "☀️",
+        text: "Pesawatmu singgah sebentar di stasiun energi surya untuk mengisi ulang tenaga perisai pelindung. Cahaya bintang di kejauhan memberi semangat baru untuk melaju lebih cepat menembus ruang angkasa."
+      },
+      {
+        title: "Kapten Penjelajah Galaksi",
+        icon: "👨‍🚀",
+        text: "Peta bintang menunjukkan bahwa kamu telah menempuh jarak jutaan kilometer melintasi berbagai rasi bintang. Ketelitian dan kecepatan mengetikmu kini setara dengan kapten antariksa sejati."
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. SOUND FX BERBASIS WEB AUDIO API (TANPA FILE AUDIO EKSTERNAL)
+     * =========================================================================
+     */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      typeCorrect() {
+        this.playTone(620, 'sine', 0.08, 0.14, 820);
+      },
+      typeWrong() {
+        this.playTone(190, 'sawtooth', 0.14, 0.12, 130);
+      },
+      shootHarpoon() {
+        this.playTone(420, 'triangle', 0.18, 0.18, 180);
+      },
+      shootLaser() {
+        this.playTone(980, 'sawtooth', 0.16, 0.15, 240);
+      },
+      enemyFall() {
+        this.playTone(340, 'sine', 0.35, 0.18, 95);
+      },
+      hitPlayer() {
+        this.playTone(150, 'square', 0.35, 0.22, 65);
+      },
+      levelUp() {
+        this.playTone(523.25, 'triangle', 0.12, 0.16);
+        setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.16), 110);
+        setTimeout(() => this.playTone(783.99, 'triangle', 0.24, 0.18), 220);
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. STATE & PENYIMPANAN RIWAYAT (LOCALSTORAGE)
+     * =========================================================================
+     */
+    const STORAGE_PROFILES_KEY = 'ketik_petualang_profiles_v1';
+    const STORAGE_HISTORY_KEY = 'ketik_petualang_history_v1';
+
+    const GameState = {
+      status: 'menu', // menu | playing | paused | story | gameover
+      mode: 'sea',    // sea (Nelayan) | space (Pesawat Angkasa)
+      playerName: 'Petualang',
+      level: 1,
+      maxLevel: 1000,
+      lives: 3,
+      score: 0,
+      totalKeystrokes: 0,
+      correctKeystrokes: 0,
+      wordsCompleted: 0,
+      startTime: 0,
+      pausedTimeAccum: 0,
+      lastPauseStart: 0,
+
+      // Entitas 2D
+      enemies: [],
+      projectiles: [],
+      particles: [],
+      floatingTexts: [],
+      activeEnemyId: null,
+
+      // Pengaturan Wave / Level
+      enemiesToSpawnInLevel: 3,
+      enemiesSpawnedInLevel: 0,
+      enemiesDefeatedInLevel: 0,
+      spawnTimer: 0,
+      spawnInterval: 2.6,
+
+      // Animasi lingkungan
+      waveOffset: 0,
+      stars: [],
+      boatRecoil: 0,
+      screenShake: 0,
+
+      // State Tantangan Mengetik Paragraf (Setiap 10 Level)
+      storyChallenge: {
+        active: false,
+        completedLevel: 10,
+        targetText: '',
+        typedIndex: 0,
+        timeLeftSec: 300, // 5 menit = 300 detik
+        timerInterval: null,
+        mistakes: 0
+      }
+    };
+
+    function getProfiles() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_PROFILES_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function savePlayerProgress(name, mode, level, score) {
+      const profiles = getProfiles();
+      const key = name.trim().toLowerCase();
+      if (!key) return;
+      const existing = profiles[key] || { name: name.trim(), sea: { level: 1, score: 0 }, space: { level: 1, score: 0 } };
+      existing.name = name.trim();
+      if (level >= (existing[mode]?.level || 1)) {
+        existing[mode] = {
+          level: Math.min(level, 1000),
+          score: Math.max(score, existing[mode]?.score || 0),
+          updatedAt: new Date().toISOString()
+        };
+      }
+      profiles[key] = existing;
+      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+      refreshProfileUI();
+    }
+
+    function recordSessionHistory() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || [];
+        const accuracy = GameState.totalKeystrokes > 0
+          ? Math.round((GameState.correctKeystrokes / GameState.totalKeystrokes) * 100)
+          : 100;
+        const elapsedMin = Math.max(0.1, (performance.now() - GameState.startTime - GameState.pausedTimeAccum) / 60000);
+        const kpm = Math.round(GameState.correctKeystrokes / elapsedMin);
+
+        list.unshift({
+          id: Date.now(),
+          name: GameState.playerName,
+          mode: GameState.mode === 'sea' ? 'Nelayan (Laut)' : 'Pesawat Angkasa',
+          level: GameState.level,
+          score: GameState.score,
+          accuracy: accuracy,
+          kpm: kpm,
+          date: new Date().toLocaleString('id-ID', {
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          })
+        });
+
+        // Simpan maksimal 100 riwayat terbaru
+        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(list.slice(0, 100)));
+      } catch (e) {}
+    }
+
+    function refreshProfileUI() {
+      const profiles = getProfiles();
+      const keys = Object.keys(profiles);
+      const wrap = document.getElementById('savedProfilesWrap');
+      const select = document.getElementById('savedProfilesSelect');
+
+      if (keys.length > 0) {
+        wrap.classList.remove('hidden');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">-- Pilih Pemain --</option>';
+        keys.forEach(k => {
+          const opt = document.createElement('option');
+          opt.value = profiles[k].name;
+          opt.textContent = profiles[k].name;
+          select.appendChild(opt);
+        });
+        if (currentVal) select.value = currentVal;
+      } else {
+        wrap.classList.add('hidden');
+      }
+      checkContinueAvailability();
+    }
+
+    function checkContinueAvailability() {
+      const name = document.getElementById('playerNameInput').value.trim();
+      const banner = document.getElementById('continueBanner');
+      if (!name) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const profiles = getProfiles();
+      const prof = profiles[name.toLowerCase()];
+      const modeData = prof ? prof[GameState.mode] : null;
+
+      if (modeData && modeData.level > 1) {
+        banner.classList.remove('hidden');
+        const modeLabel = GameState.mode === 'sea' ? 'Nelayan' : 'Angkasa';
+        document.getElementById('continueInfoText').textContent =
+          `${prof.name} (${modeLabel}) • Level ${modeData.level} (Skor Terbaik: ${modeData.score.toLocaleString('id-ID')})`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('playerNameInput').addEventListener('input', checkContinueAvailability);
+    document.getElementById('savedProfilesSelect').addEventListener('change', (e) => {
+      if (e.target.value) {
+        document.getElementById('playerNameInput').value = e.target.value;
+        checkContinueAvailability();
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 4. PEMILIHAN MODE & LOGIKA PROGRESI LEVEL (1 - 1000)
+     * =========================================================================
+     */
+    function selectMode(mode) {
+      GameState.mode = mode;
+      const cardSea = document.getElementById('cardModeSea');
+      const cardSpace = document.getElementById('cardModeSpace');
+      const badgeSea = document.getElementById('badgeModeSea');
+      const badgeSpace = document.getElementById('badgeModeSpace');
+
+      if (mode === 'sea') {
+        cardSea.classList.add('border-amber-400', 'opacity-100');
+        cardSea.classList.remove('border-transparent', 'opacity-85');
+        badgeSea.classList.remove('hidden');
+
+        cardSpace.classList.remove('border-amber-400', 'opacity-100');
+        cardSpace.classList.add('border-transparent', 'opacity-85');
+        badgeSpace.classList.add('hidden');
+      } else {
+        cardSpace.classList.add('border-amber-400', 'opacity-100');
+        cardSpace.classList.remove('border-transparent', 'opacity-85');
+        badgeSpace.classList.remove('hidden');
+
+        cardSea.classList.remove('border-amber-400', 'opacity-100');
+        cardSea.classList.add('border-transparent', 'opacity-85');
+        badgeSea.classList.add('hidden');
+      }
+      checkContinueAvailability();
+    }
+
+    /**
+     * Menghasilkan kata dengan jumlah huruf yang naik bertahap sesuai level (1 - 1000).
+     * Semakin tinggi level, panjang huruf meningkat progresif.
+     */
+    function getTargetWordLengthRange(level) {
+      if (level <= 5) return { min: 2, max: 3 };
+      if (level <= 15) return { min: 3, max: 4 };
+      if (level <= 30) return { min: 4, max: 5 };
+      if (level <= 60) return { min: 5, max: 6 };
+      if (level <= 100) return { min: 6, max: 7 };
+      if (level <= 160) return { min: 7, max: 8 };
+      if (level <= 230) return { min: 8, max: 9 };
+      if (level <= 300) return { min: 9, max: 11 };
+      return { min: 10, max: 16 }; // Level 301 - 1000: Kombinasi 2 kata panjang
+    }
+
+    function generateWordForLevel(level, existingFirstChars) {
+      let pool = [];
+      if (level > 300) {
+        pool = WORD_BY_LENGTH.twoWords;
+      } else {
+        const range = getTargetWordLengthRange(level);
+        for (let len = range.min; len <= range.max; len++) {
+          if (WORD_BY_LENGTH[len]) {
+            pool = pool.concat(WORD_BY_LENGTH[len]);
+          }
+        }
+        const bonusLen = Math.min(10, range.max + 1);
+        if (WORD_BY_LENGTH[bonusLen] && Math.random() < 0.35) {
+          pool = pool.concat(WORD_BY_LENGTH[bonusLen]);
+        }
+      }
+
+      if (pool.length === 0) pool = WORD_BY_LENGTH[4];
+
+      // Hindari huruf awal yang sama dengan musuh lain yang sedang aktif di layar
+      const available = pool.filter(w => !existingFirstChars.includes(w[0].toLowerCase()));
+      const source = available.length > 0 ? available : pool;
+      const chosen = source[Math.floor(Math.random() * source.length)];
+      return chosen.toLowerCase();
+    }
+
+    function setupLevel(level) {
+      GameState.level = Math.min(level, GameState.maxLevel);
+      GameState.enemies = [];
+      GameState.projectiles = [];
+      GameState.activeEnemyId = null;
+
+      // Jumlah musuh per level meningkat bertahap (3 hingga 7 musuh)
+      if (level <= 8) {
+        GameState.enemiesToSpawnInLevel = 3;
+      } else if (level <= 25) {
+        GameState.enemiesToSpawnInLevel = 4;
+      } else if (level <= 80) {
+        GameState.enemiesToSpawnInLevel = 5;
+      } else if (level <= 250) {
+        GameState.enemiesToSpawnInLevel = 6;
+      } else {
+        GameState.enemiesToSpawnInLevel = 7;
+      }
+
+      GameState.enemiesSpawnedInLevel = 0;
+      GameState.enemiesDefeatedInLevel = 0;
+      GameState.spawnTimer = 0.35;
+      // Durasi antar munculnya musuh makin singkat seiring kenaikan level
+      GameState.spawnInterval = Math.max(1.45, 3.1 - Math.min(level, 600) * 0.0028);
+
+      updateHUD();
+    }
+
+    /**
+     * =========================================================================
+     * 5. KONTROL ALUR GAME (MULAI, JEDA, CERITA PARAGRAF 5 MENIT, SELESAI)
+     * =========================================================================
+     */
+    function startGame(continueSaved = false) {
+      SoundFX.init();
+      const inputName = document.getElementById('playerNameInput').value.trim();
+      GameState.playerName = inputName || 'Petualang Cilik';
+      document.getElementById('playerNameInput').value = GameState.playerName;
+
+      let startLv = 1;
+      let startScore = 0;
+
+      if (continueSaved) {
+        const profiles = getProfiles();
+        const prof = profiles[GameState.playerName.toLowerCase()];
+        if (prof && prof[GameState.mode]) {
+          startLv = prof[GameState.mode].level || 1;
+          startScore = prof[GameState.mode].score || 0;
+        }
+      }
+
+      GameState.lives = 3;
+      GameState.score = startScore;
+      GameState.totalKeystrokes = 0;
+      GameState.correctKeystrokes = 0;
+      GameState.wordsCompleted = 0;
+      GameState.particles = [];
+      GameState.floatingTexts = [];
+      GameState.startTime = performance.now();
+      GameState.pausedTimeAccum = 0;
+      GameState.status = 'playing';
+
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('storyModal').classList.add('hidden');
+
+      document.getElementById('hudPlayerName').textContent = GameState.playerName;
+      document.getElementById('hudModeIcon').textContent = GameState.mode === 'sea' ? '⛵' : '🚀';
+
+      // Otomatis tampilkan keyboard layar sentuh jika perangkat touch / layar kecil
+      if ('ontouchstart' in window || window.innerWidth < 768) {
+        document.getElementById('virtualKeyboard').classList.remove('hidden');
+      }
+
+      resizeCanvas();
+      initStars();
+      setupLevel(startLv);
+      showToast(`Mulai Level ${startLv}!`);
+    }
+
+    function pauseGame() {
+      if (GameState.status !== 'playing') return;
+      GameState.status = 'paused';
+      GameState.lastPauseStart = performance.now();
+      document.getElementById('pauseModal').classList.remove('hidden');
+    }
+
+    function resumeGame() {
+      if (GameState.status !== 'paused') return;
+      GameState.pausedTimeAccum += performance.now() - GameState.lastPauseStart;
+      GameState.status = 'playing';
+      document.getElementById('pauseModal').classList.add('hidden');
+    }
+
+    function restartCurrentGame() {
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      startGame(false);
+    }
+
+    function triggerStoryModal(completedLevel) {
+      GameState.status = 'story';
+      GameState.lastPauseStart = performance.now();
+      SoundFX.levelUp();
+
+      const storyIndex = (Math.floor(completedLevel / 10) - 1);
+      const collection = GameState.mode === 'sea' ? STORIES_SEA : STORIES_SPACE;
+      const story = collection[storyIndex % collection.length];
+
+      const sc = GameState.storyChallenge;
+      sc.active = true;
+      sc.completedLevel = completedLevel;
+      sc.targetText = story.text;
+      sc.typedIndex = 0;
+      sc.timeLeftSec = 300; // Durasi 5 Menit (300 detik)
+      sc.mistakes = 0;
+
+      document.getElementById('storyLevelBadge').textContent = completedLevel;
+      document.getElementById('storyTitle').textContent = story.title;
+      document.getElementById('storyIllustration').textContent = story.icon;
+      document.getElementById('storyNextLevelText').textContent = Math.min(completedLevel + 1, 1000);
+      document.getElementById('btnRetryStory').classList.add('hidden');
+      document.getElementById('storyFeedbackStatus').textContent = 'Ketik huruf yang disorot kuning...';
+      document.getElementById('storyFeedbackStatus').className = 'text-xs font-extrabold text-slate-600';
+
+      renderStoryChallengeUI();
+      startStoryTimer();
+
+      document.getElementById('storyModal').classList.remove('hidden');
+    }
+
+    function startStoryTimer() {
+      const sc = GameState.storyChallenge;
+      clearInterval(sc.timerInterval);
+      updateStoryTimerDisplay();
+
+      sc.timerInterval = setInterval(() => {
+        if (GameState.status !== 'story' || !sc.active) return;
+        sc.timeLeftSec--;
+        updateStoryTimerDisplay();
+
+        if (sc.timeLeftSec <= 0) {
+          clearInterval(sc.timerInterval);
+          sc.active = false;
+          SoundFX.typeWrong();
+          document.getElementById('storyFeedbackStatus').textContent = '⏰ Waktu 5 menit habis! Klik Ulangi untuk mencoba lagi.';
+          document.getElementById('storyFeedbackStatus').className = 'text-xs font-extrabold text-rose-600';
+          document.getElementById('btnRetryStory').classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    function updateStoryTimerDisplay() {
+      const sec = Math.max(0, GameState.storyChallenge.timeLeftSec);
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      document.getElementById('storyTimerText').textContent = `${m}:${s}`;
+      document.getElementById('storyLiveScore').textContent = GameState.score.toLocaleString('id-ID');
+    }
+
+    function renderStoryChallengeUI() {
+      const sc = GameState.storyChallenge;
+      const typed = sc.targetText.slice(0, sc.typedIndex);
+      const current = sc.targetText[sc.typedIndex] || '';
+      const remain = sc.targetText.slice(sc.typedIndex + 1);
+
+      document.getElementById('storyTypedSpan').textContent = typed;
+      document.getElementById('storyCursorSpan').textContent = current === ' ' ? '␣' : current;
+      document.getElementById('storyRemainSpan').textContent = remain;
+
+      const pct = Math.round((sc.typedIndex / sc.targetText.length) * 100);
+      document.getElementById('storyTypingProgressBar').style.width = `${pct}%`;
+      document.getElementById('storyLiveScore').textContent = GameState.score.toLocaleString('id-ID');
+    }
+
+    function handleStoryTypingInput(rawChar) {
+      const sc = GameState.storyChallenge;
+      if (!sc.active || sc.timeLeftSec <= 0) return;
+
+      if (rawChar.length !== 1) return;
+
+      const expectedChar = sc.targetText[sc.typedIndex];
+      if (!expectedChar) return;
+
+      GameState.totalKeystrokes++;
+
+      const isMatch = (rawChar === expectedChar) ||
+                      (rawChar.toLowerCase() === expectedChar.toLowerCase());
+
+      if (isMatch) {
+        GameState.correctKeystrokes++;
+        sc.typedIndex++;
+        SoundFX.typeCorrect();
+
+        GameState.score += 5;
+
+        const fb = document.getElementById('storyFeedbackStatus');
+        fb.textContent = `Bagus! Progres ${Math.round((sc.typedIndex / sc.targetText.length) * 100)}%`;
+        fb.className = 'text-xs font-extrabold text-emerald-600';
+
+        renderStoryChallengeUI();
+        updateHUD();
+
+        if (sc.typedIndex >= sc.targetText.length) {
+          clearInterval(sc.timerInterval);
+          sc.active = false;
+          SoundFX.levelUp();
+
+          const timeBonus = Math.max(50, sc.timeLeftSec * 2);
+          GameState.score += timeBonus;
+          updateHUD();
+
+          showToast(`🎉 Paragraf Selesai! Bonus Waktu +${timeBonus} Poin!`);
+          setTimeout(() => {
+            closeStoryAndContinue();
+          }, 800);
+        }
+      } else {
+        // HURUF SALAH -> KURANGI SCORE!
+        sc.mistakes++;
+        const penalty = 15;
+        GameState.score = Math.max(0, GameState.score - penalty);
+        SoundFX.typeWrong();
+        updateHUD();
+
+        const box = document.getElementById('storyTextBox');
+        box.classList.add('border-rose-500', 'bg-rose-50');
+        setTimeout(() => box.classList.remove('border-rose-500', 'bg-rose-50'), 220);
+
+        const fb = document.getElementById('storyFeedbackStatus');
+        fb.textContent = `❌ Huruf salah ("${rawChar}")! Skor -${penalty} poin`;
+        fb.className = 'text-xs font-extrabold text-rose-600';
+
+        document.getElementById('storyLiveScore').textContent = GameState.score.toLocaleString('id-ID');
+      }
+    }
+
+    function retryStoryChallenge() {
+      const sc = GameState.storyChallenge;
+      sc.active = true;
+      sc.typedIndex = 0;
+      sc.timeLeftSec = 300;
+      sc.mistakes = 0;
+      document.getElementById('btnRetryStory').classList.add('hidden');
+      document.getElementById('storyFeedbackStatus').textContent = 'Ayo coba lagi! Ketik huruf yang disorot kuning...';
+      document.getElementById('storyFeedbackStatus').className = 'text-xs font-extrabold text-sky-700';
+      renderStoryChallengeUI();
+      startStoryTimer();
+    }
+
+    function focusStoryMobileInput() {
+      const inp = document.getElementById('storyHiddenInput');
+      inp.value = '';
+      inp.focus();
+    }
+
+    function closeStoryAndContinue() {
+      clearInterval(GameState.storyChallenge.timerInterval);
+      GameState.storyChallenge.active = false;
+      GameState.pausedTimeAccum += performance.now() - GameState.lastPauseStart;
+      document.getElementById('storyModal').classList.add('hidden');
+      if (GameState.level >= GameState.maxLevel) {
+        finishGame(true);
+      } else {
+        setupLevel(GameState.level + 1);
+        savePlayerProgress(GameState.playerName, GameState.mode, GameState.level, GameState.score);
+        GameState.status = 'playing';
+      }
+    }
+
+    function finishGame(isVictory = false) {
+      GameState.status = 'gameover';
+      savePlayerProgress(GameState.playerName, GameState.mode, GameState.level, GameState.score);
+      recordSessionHistory();
+
+      const accuracy = GameState.totalKeystrokes > 0
+        ? Math.round((GameState.correctKeystrokes / GameState.totalKeystrokes) * 100)
+        : 100;
+      const elapsedMin = Math.max(0.1, (performance.now() - GameState.startTime - GameState.pausedTimeAccum) / 60000);
+      const kpm = Math.round(GameState.correctKeystrokes / elapsedMin);
+
+      document.getElementById('gameOverEmoji').textContent = isVictory ? '🏆' : (GameState.mode === 'sea' ? '⛵' : '🚀');
+      document.getElementById('gameOverTitle').textContent = isVictory ? 'Selamat! Tamat 1.000 Level!' : 'Live Poin Habis!';
+      document.getElementById('gameOverSubtitle').textContent = isVictory
+        ? 'Kamu adalah Master Mengetik Bahasa Indonesia!'
+        : 'Hebat! Skor dan levelmu sudah tercatat di riwayat.';
+
+      document.getElementById('endPlayerName').textContent = GameState.playerName;
+      document.getElementById('endLevel').textContent = `${GameState.level} / 1000`;
+      document.getElementById('endScore').textContent = GameState.score.toLocaleString('id-ID');
+      document.getElementById('endStats').textContent = `${accuracy}% • ${kpm} KPM`;
+
+      document.getElementById('gameOverModal').classList.remove('hidden');
+    }
+
+    function returnToMenu() {
+      clearInterval(GameState.storyChallenge.timerInterval);
+      GameState.storyChallenge.active = false;
+      if (GameState.status === 'playing' || GameState.status === 'paused') {
+        savePlayerProgress(GameState.playerName, GameState.mode, GameState.level, GameState.score);
+        recordSessionHistory();
+      }
+      GameState.status = 'menu';
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('storyModal').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('menuScreen').classList.remove('hidden');
+      refreshProfileUI();
+    }
+
+    /**
+     * =========================================================================
+     * 6. INPUT KEYBOARD FISIK & VIRTUAL KEYBOARD SENTUH
+     * =========================================================================
+     */
+    function processCharacterInput(rawChar) {
+      if (GameState.status !== 'playing') return;
+      if (!rawChar || rawChar.length !== 1) return;
+
+      const char = rawChar.toLowerCase();
+      if (!/^[a-z0-9 ]$/.test(char)) return;
+
+      GameState.totalKeystrokes++;
+
+      let target = GameState.enemies.find(e => e.id === GameState.activeEnemyId && !e.isFalling);
+
+      if (!target) {
+        const candidates = GameState.enemies
+          .filter(e => !e.isFalling && e.word[0] === char)
+          .sort((a, b) => a.x - b.x);
+
+        if (candidates.length > 0) {
+          target = candidates[0];
+          GameState.activeEnemyId = target.id;
+        }
+      }
+
+      if (target) {
+        const expectedChar = target.word[target.typedIndex];
+        if (char === expectedChar) {
+          GameState.correctKeystrokes++;
+          target.typedIndex++;
+          target.hitFlash = 1.0;
+          SoundFX.typeCorrect();
+
+          document.getElementById('hudActiveWord').textContent = target.word;
+
+          if (target.typedIndex >= target.word.length) {
+            defeatEnemy(target);
+          }
+        } else {
+          target.mistakes++;
+          target.shakeTimer = 0.25;
+          SoundFX.typeWrong();
+        }
+      } else {
+        SoundFX.typeWrong();
+      }
+
+      updateHUD();
+    }
+
+    function defeatEnemy(enemy) {
+      GameState.activeEnemyId = null;
+      enemy.isFalling = true;
+      enemy.vy = -130;
+      enemy.rotSpeed = (Math.random() > 0.5 ? 1 : -1) * 4.2;
+
+      const playerPos = getPlayerAnchor();
+      GameState.boatRecoil = 1.0;
+
+      if (GameState.mode === 'sea') {
+        SoundFX.shootHarpoon();
+      } else {
+        SoundFX.shootLaser();
+      }
+
+      GameState.projectiles.push({
+        startX: playerPos.x + 45,
+        startY: playerPos.y - 5,
+        targetX: enemy.x,
+        targetY: enemy.y,
+        life: 0.28,
+        maxLife: 0.28,
+        mode: GameState.mode
+      });
+
+      setTimeout(() => SoundFX.enemyFall(), 90);
+      createImpactParticles(enemy.x, enemy.y, enemy.color);
+
+      const lengthBonus = enemy.word.length * 15;
+      const elapsedSec = Math.max(0.5, (performance.now() - enemy.spawnedAt) / 1000);
+      const speedBonus = Math.max(5, Math.round(60 / elapsedSec));
+      const accuracyBonus = enemy.mistakes === 0 ? 25 : Math.max(0, 25 - enemy.mistakes * 8);
+      const totalEarned = lengthBonus + speedBonus + accuracyBonus;
+
+      GameState.score += totalEarned;
+      GameState.wordsCompleted++;
+      GameState.enemiesDefeatedInLevel++;
+
+      spawnFloatingText(enemy.x, enemy.y - 25, `+${totalEarned}`, '#fde047');
+      document.getElementById('hudActiveWord').textContent = '-';
+      updateHUD();
+
+      if (GameState.enemiesDefeatedInLevel >= GameState.enemiesToSpawnInLevel) {
+        setTimeout(() => {
+          if (GameState.status !== 'playing') return;
+          const completedLv = GameState.level;
+          savePlayerProgress(GameState.playerName, GameState.mode, completedLv + 1, GameState.score);
+
+          if (completedLv % 10 === 0) {
+            triggerStoryModal(completedLv);
+          } else if (completedLv >= GameState.maxLevel) {
+            finishGame(true);
+          } else {
+            SoundFX.levelUp();
+            setupLevel(completedLv + 1);
+            showToast(`⭐ Level ${GameState.level}!`);
+          }
+        }, 650);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (GameState.status === 'playing') {
+        if (e.key === ' ') e.preventDefault();
+        if (e.key.length === 1) {
+          processCharacterInput(e.key);
+        } else if (e.key === 'Escape') {
+          pauseGame();
+        }
+      } else if (GameState.status === 'story') {
+        if (e.key === ' ') e.preventDefault();
+        if (e.key.length === 1) {
+          handleStoryTypingInput(e.key);
+        }
+      }
+    });
+
+    document.getElementById('storyHiddenInput').addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (val && val.length > 0) {
+        const lastChar = val[val.length - 1];
+        handleStoryTypingInput(lastChar);
+        e.target.value = '';
+      }
+    });
+
+    function buildVirtualKeyboard() {
+      const rows = [
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['z','x','c','v','b','n','m',' ']
+      ];
+      const container = document.getElementById('vkbRows');
+      container.innerHTML = '';
+      rows.forEach((row) => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+        row.forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          if (key === ' ') {
+            btn.textContent = 'SPASI';
+            btn.className = 'px-6 sm:px-10 py-2.5 sm:py-3 rounded-xl bg-amber-400 active:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow border-b-2 border-amber-600';
+          } else {
+            btn.textContent = key.toUpperCase();
+            btn.className = 'flex-1 max-w-[38px] sm:max-w-[48px] py-2.5 sm:py-3 rounded-xl bg-slate-700 active:bg-sky-500 text-white font-display font-bold text-sm sm:text-base shadow border-b-2 border-slate-950';
+          }
+          btn.addEventListener('touchstart', (ev) => handleVirtualKey(key, ev), { passive: false });
+          btn.addEventListener('mousedown', (ev) => handleVirtualKey(key, ev));
+          rowDiv.appendChild(btn);
+        });
+        container.appendChild(rowDiv);
+      });
+    }
+
+    function handleVirtualKey(char, event) {
+      if (event) event.preventDefault();
+      SoundFX.init();
+      if (GameState.status === 'story') {
+        handleStoryTypingInput(char);
+      } else {
+        processCharacterInput(char);
+      }
+    }
+
+    function toggleVirtualKeyboard() {
+      const vkb = document.getElementById('virtualKeyboard');
+      vkb.classList.toggle('hidden');
+      setTimeout(resizeCanvas, 50);
+    }
+
+    function toggleMute() {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('btnMute').textContent = SoundFX.muted ? '🔇' : '🔊';
+    }
+
+    /**
+     * =========================================================================
+     * 7. ENGINE CANVAS 2D (ANIMASI PERAHU, HEWAN AIR, PESAWAT, METEOR, UFO)
+     * =========================================================================
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasWidth = 800;
+    let canvasHeight = 500;
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvasContainer');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasWidth = Math.max(300, rect.width);
+      canvasHeight = Math.max(220, rect.height);
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function initStars() {
+      GameState.stars = [];
+      for (let i = 0; i < 65; i++) {
+        GameState.stars.push({
+          x: Math.random() * canvasWidth,
+          y: Math.random() * canvasHeight,
+          size: Math.random() * 2.5 + 1,
+          speed: Math.random() * 40 + 15,
+          color: ['#ffffff', '#fde047', '#7dd3fc', '#f0abfc'][i % 4]
+        });
+      }
+    }
+
+    /**
+     * Garis batas permukaan air pada Mode 1 (Nelayan).
+     * 30% atas untuk langit & perahu mengapung di garis permukaan,
+     * 70% bawah penuh area air tempat semua hewan air berenang.
+     */
+    function getWaterSurfaceY() {
+      return Math.max(115, canvasHeight * 0.30);
+    }
+
+    function getPlayerAnchor() {
+      if (GameState.mode === 'sea') {
+        return {
+          x: Math.max(75, Math.min(130, canvasWidth * 0.13)),
+          y: getWaterSurfaceY() - 6
+        };
+      }
+      return {
+        x: Math.max(75, Math.min(130, canvasWidth * 0.13)),
+        y: canvasHeight * 0.54
+      };
+    }
+
+    /**
+     * Memilih jenis dan ukuran hewan air berdasarkan JUMLAH HURUF pada kata.
+     * Semakin banyak huruf, semakin besar ukuran dan jenis hewan airnya!
+     */
+    function getSeaCreatureByWordLength(wordLen) {
+      if (wordLen <= 3) {
+        return { type: 'minnow', label: 'Ikan Teri', color: '#38bdf8', accent: '#bae6fd', radius: 26 };
+      } else if (wordLen === 4) {
+        return { type: 'clownfish', label: 'Ikan Badut', color: '#fb923c', accent: '#ffffff', radius: 32 };
+      } else if (wordLen === 5) {
+        return { type: 'puffer', label: 'Ikan Buntal', color: '#facc15', accent: '#fef08a', radius: 38 };
+      } else if (wordLen === 6) {
+        return { type: 'turtle', label: 'Penyu Laut', color: '#34d399', accent: '#a7f3d0', radius: 44 };
+      } else if (wordLen <= 8) {
+        return { type: 'octopus', label: 'Gurita Besar', color: '#c084fc', accent: '#f3e8ff', radius: 51 };
+      } else if (wordLen <= 10) {
+        return { type: 'shark', label: 'Hiu Macan', color: '#60a5fa', accent: '#dbeafe', radius: 58 };
+      } else {
+        return { type: 'whale', label: 'Paus Raksasa', color: '#2563eb', accent: '#93c5fd', radius: 66 };
+      }
+    }
+
+    function getSpaceEnemyByWordLength(wordLen) {
+      const scaleBonus = Math.min(28, wordLen * 2.4);
+      if (wordLen <= 4) {
+        return { type: 'meteor', color: '#f97316', accent: '#fde047', radius: 28 + scaleBonus };
+      } else if (wordLen <= 7) {
+        return { type: 'ufo_green', color: '#4ade80', accent: '#bbf7d0', radius: 32 + scaleBonus };
+      } else {
+        return { type: 'ufo_purple', color: '#a855f7', accent: '#e9d5ff', radius: 36 + scaleBonus };
+      }
+    }
+
+    function spawnEnemy() {
+      const existingFirstChars = GameState.enemies
+        .filter(e => !e.isFalling)
+        .map(e => e.word[0]);
+
+      const word = generateWordForLevel(GameState.level, existingFirstChars);
+      const tpl = GameState.mode === 'sea'
+        ? getSeaCreatureByWordLength(word.length)
+        : getSpaceEnemyByWordLength(word.length);
+
+      let minY, maxY;
+      if (GameState.mode === 'sea') {
+        const waterTop = getWaterSurfaceY();
+        const safeMarginTop = tpl.radius + 26;
+        const safeMarginBottom = tpl.radius + 24;
+        minY = waterTop + safeMarginTop;
+        maxY = Math.max(minY + 25, canvasHeight - safeMarginBottom);
+      } else {
+        minY = Math.max(70, canvasHeight * 0.22);
+        maxY = Math.max(minY + 60, canvasHeight * 0.78);
+      }
+
+      const yPos = minY + Math.random() * (maxY - minY);
+
+      // Kecepatan (durasi laju) naik secara progresif di setiap kenaikan level
+      const baseSpeed = Math.max(40, canvasWidth * 0.052);
+      const levelSpeedBonus = GameState.level * 0.35;
+      const lengthSpeedAdjust = word.length >= 9 ? 0.85 : 1.0;
+
+      GameState.enemies.push({
+        id: Date.now() + Math.random(),
+        word: word,
+        typedIndex: 0,
+        mistakes: 0,
+        x: canvasWidth + tpl.radius + 40,
+        y: yPos,
+        baseY: yPos,
+        speed: (baseSpeed + levelSpeedBonus) * lengthSpeedAdjust,
+        radius: tpl.radius,
+        type: tpl.type,
+        color: tpl.color,
+        accent: tpl.accent,
+        bobPhase: Math.random() * Math.PI * 2,
+        isFalling: false,
+        vy: 0,
+        rotation: 0,
+        rotSpeed: 0,
+        hitFlash: 0,
+        shakeTimer: 0,
+        spawnedAt: performance.now()
+      });
+
+      GameState.enemiesSpawnedInLevel++;
+    }
+
+    function createImpactParticles(x, y, mainColor) {
+      const colors = [mainColor, '#fde047', '#ffffff', '#38bdf8'];
+      for (let i = 0; i < 18; i++) {
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
+        const speed = 70 + Math.random() * 170;
+        GameState.particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          life: 0.55 + Math.random() * 0.3,
+          maxLife: 0.85
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      GameState.floatingTexts.push({
+        x, y, text, color, life: 1.0
+      });
+    }
+
+    function updateGame(dt) {
+      GameState.waveOffset += dt * 2.4;
+      if (GameState.boatRecoil > 0) GameState.boatRecoil = Math.max(0, GameState.boatRecoil - dt * 4);
+      if (GameState.screenShake > 0) GameState.screenShake = Math.max(0, GameState.screenShake - dt * 4);
+
+      if (GameState.mode === 'space') {
+        GameState.stars.forEach(s => {
+          s.x -= s.speed * dt;
+          if (s.x < 0) {
+            s.x = canvasWidth;
+            s.y = Math.random() * canvasHeight;
+          }
+        });
+      }
+
+      if (GameState.enemiesSpawnedInLevel < GameState.enemiesToSpawnInLevel) {
+        GameState.spawnTimer -= dt;
+        const activeCount = GameState.enemies.filter(e => !e.isFalling).length;
+        if (GameState.spawnTimer <= 0 && activeCount < 4) {
+          spawnEnemy();
+          GameState.spawnTimer = GameState.spawnInterval;
+        }
+      }
+
+      const playerPos = getPlayerAnchor();
+
+      for (let i = GameState.enemies.length - 1; i >= 0; i--) {
+        const e = GameState.enemies[i];
+        e.bobPhase += dt * 3.2;
+        if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 5);
+        if (e.shakeTimer > 0) e.shakeTimer = Math.max(0, e.shakeTimer - dt);
+
+        if (e.isFalling) {
+          e.vy += 680 * dt;
+          e.y += e.vy * dt;
+          e.x += 25 * dt;
+          e.rotation += e.rotSpeed * dt;
+          if (e.y > canvasHeight + 100) {
+            GameState.enemies.splice(i, 1);
+          }
+          continue;
+        }
+
+        e.x -= e.speed * dt;
+
+        if (GameState.mode === 'sea') {
+          const waterTopLimit = getWaterSurfaceY() + e.radius + 14;
+          const rawY = e.baseY + Math.sin(e.bobPhase) * 9;
+          e.y = Math.max(waterTopLimit, Math.min(canvasHeight - e.radius - 10, rawY));
+        } else {
+          e.y = e.baseY + Math.sin(e.bobPhase) * 10;
+        }
+
+        if (e.x - e.radius <= playerPos.x + 35) {
+          if (GameState.activeEnemyId === e.id) {
+            GameState.activeEnemyId = null;
+            document.getElementById('hudActiveWord').textContent = 'Awas Tertabrak!';
+          }
+
+          GameState.enemies.splice(i, 1);
+          GameState.lives--;
+          GameState.screenShake = 1.0;
+          SoundFX.hitPlayer();
+          createImpactParticles(playerPos.x + 30, e.y, '#ef4444');
+          spawnFloatingText(playerPos.x + 40, playerPos.y - 40, '-1 Nyawa!', '#ef4444');
+          updateHUD();
+
+          if (GameState.lives <= 0) {
+            finishGame(false);
+            return;
+          }
+
+          GameState.enemiesDefeatedInLevel++;
+          if (GameState.enemiesDefeatedInLevel >= GameState.enemiesToSpawnInLevel && GameState.lives > 0) {
+            const completedLv = GameState.level;
+            if (completedLv % 10 === 0) {
+              triggerStoryModal(completedLv);
+            } else {
+              setupLevel(completedLv + 1);
+              showToast(`Level ${GameState.level}`);
+            }
+          }
+        }
+      }
+
+      for (let i = GameState.projectiles.length - 1; i >= 0; i--) {
+        GameState.projectiles[i].life -= dt;
+        if (GameState.projectiles[i].life <= 0) {
+          GameState.projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = GameState.particles.length - 1; i >= 0; i--) {
+        const p = GameState.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) GameState.particles.splice(i, 1);
+      }
+
+      for (let i = GameState.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = GameState.floatingTexts[i];
+        ft.y -= 45 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) GameState.floatingTexts.splice(i, 1);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. RENDER GRAFIS 2D PENUH WARNA
+     * =========================================================================
+     */
+    function renderGame() {
+      ctx.save();
+      if (GameState.screenShake > 0) {
+        const mag = GameState.screenShake * 8;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      if (GameState.mode === 'sea') {
+        drawSeaBackground();
+        drawFishermanBoat();
+      } else {
+        drawSpaceBackground();
+        drawSpaceship();
+      }
+
+      drawProjectiles();
+
+      GameState.enemies.forEach(enemy => {
+        drawEnemyEntity(enemy);
+      });
+
+      GameState.particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      GameState.floatingTexts.forEach(ft => {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = 'bold 22px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawSeaBackground() {
+      const waterY = getWaterSurfaceY();
+
+      // Langit cerah bergradasi (30% bagian atas)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvasWidth, waterY + 10);
+
+      // Matahari tersenyum di sudut kanan atas
+      const sunX = canvasWidth - 75;
+      const sunY = Math.min(55, waterY * 0.45);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Awan kartun bergerak lambat di langit
+      drawCloud((canvasWidth * 0.32 + GameState.waveOffset * 8) % (canvasWidth + 160) - 80, sunY - 8, 0.75);
+      drawCloud((canvasWidth * 0.68 + GameState.waveOffset * 5) % (canvasWidth + 160) - 80, sunY + 12, 0.65);
+
+      // Area Lautan Luas (70% bagian bawah layar tempat seluruh hewan air berenang)
+      const seaGrad = ctx.createLinearGradient(0, waterY, 0, canvasHeight);
+      seaGrad.addColorStop(0, '#0ea5e9');
+      seaGrad.addColorStop(0.45, '#0284c7');
+      seaGrad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, waterY, canvasWidth, canvasHeight - waterY);
+
+      // Gelombang ombak beranimasi di garis permukaan air
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(0, waterY + 18);
+      for (let x = 0; x <= canvasWidth + 40; x += 35) {
+        const y = waterY + Math.sin(x * 0.018 + GameState.waveOffset) * 7;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(canvasWidth, waterY + 25);
+      ctx.lineTo(0, waterY + 25);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rumput laut dekoratif di dasar laut
+      for (let k = 0; k < canvasWidth; k += 130) {
+        const sway = Math.sin(GameState.waveOffset * 1.2 + k) * 8;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(k + 30, canvasHeight);
+        ctx.quadraticCurveTo(k + 30 + sway, canvasHeight - 35, k + 24 - sway, canvasHeight - 65);
+        ctx.stroke();
+      }
+
+      // Gelembung air dekoratif di dalam laut
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      for (let b = 0; b < 10; b++) {
+        const bx = ((b * 173 + GameState.waveOffset * 16) % canvasWidth);
+        const by = waterY + 45 + ((b * 97) % Math.max(40, canvasHeight - waterY - 60));
+        ctx.beginPath();
+        ctx.arc(bx, by, 4 + (b % 4) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCloud(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(22, -6, 26, 0, Math.PI * 2);
+      ctx.arc(46, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFishermanBoat() {
+      const pos = getPlayerAnchor();
+      const bobY = Math.sin(GameState.waveOffset * 1.5) * 6;
+      const tilt = Math.sin(GameState.waveOffset * 1.2) * 0.05;
+      const recoilX = -GameState.boatRecoil * 12;
+
+      ctx.save();
+      ctx.translate(pos.x + recoilX, pos.y + bobY);
+      ctx.rotate(tilt);
+
+      // Tiang layar & layar putih-merah
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-8, -88, 7, 72);
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(-2, -85);
+      ctx.quadraticCurveTo(32, -55, -2, -26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Karakter Nelayan Ceria
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(8, -38, 22, 24, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(19, -47, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(19, -55, 17, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(19, -56, 9, Math.PI, 0);
+      ctx.fill();
+
+      // Senjata Pelontar Harpoon
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(24, -28, 32, 8);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(56, -32);
+      ctx.lineTo(70, -24);
+      ctx.lineTo(56, -16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Badan Perahu Kayu Besar
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.moveTo(-55, -16);
+      ctx.lineTo(62, -16);
+      ctx.lineTo(44, 22);
+      ctx.lineTo(-42, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-52, -16, 110, 7);
+
+      ctx.restore();
+    }
+
+    function drawSpaceBackground() {
+      const spaceGrad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+      spaceGrad.addColorStop(0, '#090d16');
+      spaceGrad.addColorStop(0.5, '#1e1b4b');
+      spaceGrad.addColorStop(1, '#311042');
+      ctx.fillStyle = spaceGrad;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      GameState.stars.forEach(s => {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const planetX = canvasWidth * 0.82;
+      const planetY = canvasHeight * 0.22;
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+      ctx.beginPath();
+      ctx.arc(planetX, planetY, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(planetX, planetY, 68, 16, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawSpaceship() {
+      const pos = getPlayerAnchor();
+      const hoverY = Math.sin(GameState.waveOffset * 1.8) * 8;
+      const recoilX = -GameState.boatRecoil * 14;
+
+      ctx.save();
+      ctx.translate(pos.x + recoilX, pos.y + hoverY);
+
+      const flameLen = 24 + Math.sin(GameState.waveOffset * 12) * 8;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-42, -12);
+      ctx.lineTo(-42 - flameLen, 0);
+      ctx.lineTo(-42, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(-42, -6);
+      ctx.lineTo(-42 - flameLen * 0.6, 0);
+      ctx.lineTo(-42, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-25, -18);
+      ctx.lineTo(-48, -38);
+      ctx.lineTo(-5, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-25, 18);
+      ctx.lineTo(-48, 38);
+      ctx.lineTo(-5, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(6, 0, 52, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(46, -11);
+      ctx.lineTo(66, 0);
+      ctx.lineTo(46, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(16, -3, 18, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawProjectiles() {
+      GameState.projectiles.forEach(p => {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (p.mode === 'sea') {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p.startX, p.startY);
+          ctx.lineTo(p.targetX, p.targetY);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p.targetX, p.targetY, 10, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(p.startX, p.startY);
+          ctx.lineTo(p.targetX, p.targetY);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(p.startX, p.startY);
+          ctx.lineTo(p.targetX, p.targetY);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawEnemyEntity(e) {
+      const isTargeted = (e.id === GameState.activeEnemyId && !e.isFalling);
+      const shakeX = e.shakeTimer > 0 ? Math.sin(e.shakeTimer * 60) * 6 : 0;
+
+      ctx.save();
+      ctx.translate(e.x + shakeX, e.y);
+
+      ctx.save();
+      ctx.rotate(e.rotation);
+
+      if (GameState.mode === 'sea') {
+        drawSeaCreatureBody(e);
+      } else {
+        drawSpaceEnemyBody(e);
+      }
+      ctx.restore();
+
+      if (!e.isFalling) {
+        drawWordBadge(e, isTargeted);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSeaCreatureBody(e) {
+      const r = e.radius;
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+
+      if (e.type === 'octopus') {
+        for (let t = -2; t <= 2; t++) {
+          ctx.beginPath();
+          ctx.arc(t * (r * 0.32), r * 0.55, r * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, -4, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (e.type === 'turtle') {
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.3, r * 0.45, r * 0.35, r * 0.16, 0.4, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.3, r * 0.45, r * 0.3, r * 0.14, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-r * 0.85, 4, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+        ctx.beginPath();
+        ctx.arc(0, 4, r * 0.82, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (e.type === 'puffer') {
+        const spikes = 12;
+        for (let s = 0; s < spikes; s++) {
+          const ang = (Math.PI * 2 * s) / spikes;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (r * 0.85), Math.sin(ang) * (r * 0.85));
+          ctx.lineTo(Math.cos(ang) * (r + 10), Math.sin(ang) * (r + 10));
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (e.type === 'shark' || e.type === 'whale') {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.75, 0);
+        ctx.lineTo(r + 28, -r * 0.55);
+        ctx.lineTo(r + 16, 0);
+        ctx.lineTo(r + 28, r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-10, -r * 0.65);
+        ctx.lineTo(8, -r - 18);
+        ctx.lineTo(22, -r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r + 14, r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = e.accent;
+        ctx.beginPath();
+        ctx.ellipse(-4, r * 0.25, r * 0.85, r * 0.32, 0, 0, Math.PI);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(r - 4, 0);
+        ctx.lineTo(r + 18, -14);
+        ctx.lineTo(r + 13, 0);
+        ctx.lineTo(r + 18, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r + 6, r * 0.76, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (e.type === 'clownfish') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-6, -r * 0.68, 8, r * 1.36);
+        }
+      }
+
+      const eyeX = -r * 0.55;
+      const eyeY = -r * 0.22;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, Math.max(5, r * 0.15), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(eyeX - 2, eyeY, Math.max(2.5, r * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSpaceEnemyBody(e) {
+      const r = e.radius;
+      if (e.type === 'meteor') {
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.85);
+        ctx.lineTo(r + 28, 0);
+        ctx.lineTo(0, r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#9a3412';
+        ctx.strokeStyle = '#fdba74';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const sides = 8;
+        for (let s = 0; s < sides; s++) {
+          const ang = (Math.PI * 2 * s) / sides;
+          const rad = r * (0.85 + (s % 2) * 0.2);
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(0, -10, r * 0.55, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, r + 12, r * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        [-18, 0, 18].forEach(lx => {
+          ctx.beginPath();
+          ctx.arc(lx, 3, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    function drawWordBadge(e, isTargeted) {
+      const displayWord = e.word.toUpperCase();
+      ctx.font = '800 20px Nunito, sans-serif';
+      const textWidth = ctx.measureText(displayWord).width;
+      const boxW = Math.max(58, textWidth + 24);
+      const boxH = 34;
+      const boxY = -e.radius - 28;
+
+      ctx.fillStyle = isTargeted ? '#0f172a' : 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = isTargeted ? '#facc15' : '#ffffff';
+      ctx.lineWidth = isTargeted ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.roundRect(-boxW / 2, boxY, boxW, boxH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      let cursorX = -textWidth / 2;
+      const centerY = boxY + boxH / 2 + 1;
+
+      for (let idx = 0; idx < displayWord.length; idx++) {
+        const ch = displayWord[idx];
+        const chW = ctx.measureText(ch).width;
+        if (idx < e.typedIndex) {
+          ctx.fillStyle = '#4ade80';
+        } else if (idx === e.typedIndex && isTargeted) {
+          ctx.fillStyle = '#facc15';
+        } else {
+          ctx.fillStyle = '#ffffff';
+        }
+        ctx.fillText(ch, cursorX, centerY);
+        cursorX += chW;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 9. HUD, TOAST & MODAL RIWAYAT SKOR
+     * =========================================================================
+     */
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = GameState.level;
+      document.getElementById('hudScore').textContent = GameState.score.toLocaleString('id-ID');
+
+      const storyStep = GameState.level % 10 === 0 ? 10 : GameState.level % 10;
+      document.getElementById('hudStoryProgress').textContent = `${storyStep}/10`;
+
+      const accuracy = GameState.totalKeystrokes > 0
+        ? Math.round((GameState.correctKeystrokes / GameState.totalKeystrokes) * 100)
+        : 100;
+      document.getElementById('hudAccuracy').textContent = `${accuracy}%`;
+
+      const livesEl = document.getElementById('hudLives');
+      let heartsHTML = '';
+      for (let i = 0; i < 3; i++) {
+        heartsHTML += `<span class="text-base sm:text-lg ${i < GameState.lives ? '' : 'opacity-25 grayscale'}">❤️</span>`;
+      }
+      livesEl.innerHTML = heartsHTML;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('gameToast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0');
+      }, 1700);
+    }
+
+    function openHistoryModal() {
+      const tbody = document.getElementById('historyTableBody');
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || [];
+      } catch {}
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 px-4 text-center text-slate-400 font-bold">
+              Belum ada riwayat permainan. Ayo mulai petualangan pertamamu!
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = list.map((item, index) => `
+          <tr class="hover:bg-sky-50/70">
+            <td class="py-3 px-4 font-extrabold text-slate-400">${index + 1}</td>
+            <td class="py-3 px-4 font-extrabold text-slate-800">${escapeHTML(item.name)}</td>
+            <td class="py-3 px-4 text-xs">
+              <span class="px-2.5 py-1 rounded-full ${item.mode.includes('Nelayan') ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800'}">
+                ${escapeHTML(item.mode)}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-display font-bold text-sky-700">Lv. ${item.level}</td>
+            <td class="py-3 px-4 font-display font-bold text-amber-600">${Number(item.score).toLocaleString('id-ID')}</td>
+            <td class="py-3 px-4 text-emerald-600">${item.accuracy}% (${item.kpm || 0} KPM)</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${escapeHTML(item.date)}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+      openHistoryModal();
+    }
+
+    function exportHistoryCSV() {
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || [];
+      } catch {}
+      if (list.length === 0) return;
+
+      const header = ['No', 'Nama Pemain', 'Mode', 'Level', 'Skor', 'Ketepatan (%)', 'Kecepatan (KPM)', 'Waktu'];
+      const rows = list.map((it, idx) => [
+        idx + 1, `"${it.name}"`, `"${it.mode}"`, it.level, it.score, it.accuracy, it.kpm || 0, `"${it.date}"`
+      ]);
+      const csvContent = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'riwayat_ketik_petualang.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /**
+     * =========================================================================
+     * 10. MAIN GAME LOOP
+     * =========================================================================
+     */
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      if (GameState.status === 'playing') {
+        updateGame(dt);
+        renderGame();
+      } else if (GameState.status === 'paused' || GameState.status === 'story') {
+        renderGame();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      buildVirtualKeyboard();
+      refreshProfileUI();
+      selectMode('sea');
+      resizeCanvas();
+      initStars();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

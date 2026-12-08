@@ -1,0 +1,6 @@
+{
+  "name": "Ketik Petualang",
+  "description": "Game edukasi mengetik Bahasa Indonesia untuk anak dengan mode Petualangan Nelayan dan Penjelajah Angkasa hingga 1.000 level.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
