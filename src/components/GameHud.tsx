@@ -24,7 +24,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onPause,
 }) => {
   return (
-    <header className="bg-slate-900 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <header className="bg-slate-950 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
       {/* Left: Player, Lives, Level */}
       <div className="flex items-center gap-3 sm:gap-5 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -63,7 +63,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       </div>
 
-      {/* Center: Story Progress & Active Word */}
+      {/* Center: Story Progress, Target Phrase, Accuracy */}
       <div className="hidden lg:flex items-center gap-5 text-xs font-bold text-slate-300">
         <div className="whitespace-nowrap">
           Cerita:{' '}

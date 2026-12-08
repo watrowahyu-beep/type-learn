@@ -13,7 +13,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onReturnToMenu,
 }) => {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85">
       <div className="w-full max-w-sm bg-white rounded-3xl border-4 border-sky-400 shadow-2xl p-6 text-center">
         <h2 className="text-2xl font-display font-bold text-slate-900 mb-1">
           Permainan Dijeda

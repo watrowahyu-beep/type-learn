@@ -2,6 +2,8 @@ export type GameStatus = 'menu' | 'playing' | 'paused' | 'story' | 'gameover';
 
 export type GameMode = 'sea' | 'space';
 
+export type CameraPreset = 'cinematic4d' | 'action' | 'classic';
+
 export type SeaCreatureType =
   | 'minnow'
   | 'clownfish'
@@ -21,67 +23,69 @@ export interface EnemyTemplate {
   color: string;
   accent: string;
   radius: number;
+  scale3D: number;
+}
+
+export interface ChainPhraseSlot {
+  index: number;
+  text: string;
+  status: 'pending' | 'active' | 'completed' | 'missed';
 }
 
 export interface EnemyEntity {
   id: number;
+  chainIndex: number;
   word: string;
   typedIndex: number;
   mistakes: number;
+  /** 3D world coordinates */
   x: number;
   y: number;
+  z: number;
   baseY: number;
+  baseZ: number;
   speed: number;
   radius: number;
+  scale3D: number;
   type: EnemyType;
   color: string;
   accent: string;
   bobPhase: number;
   isFalling: boolean;
   vy: number;
-  rotation: number;
+  vz: number;
+  rotationX: number;
+  rotationY: number;
+  rotationZ: number;
   rotSpeed: number;
   hitFlash: number;
   shakeTimer: number;
   spawnedAt: number;
 }
 
-export interface ProjectileEntity {
-  startX: number;
-  startY: number;
-  targetX: number;
-  targetY: number;
-  life: number;
-  maxLife: number;
-  mode: GameMode;
+export interface ProjectedEnemyLabel {
+  id: number;
+  chainIndex: number;
+  word: string;
+  typedIndex: number;
+  screenX: number;
+  screenY: number;
+  scale: number;
+  isTargeted: boolean;
+  isNextInChain: boolean;
+  isDanger: boolean;
+  shakeOffset: number;
+  visible: boolean;
 }
 
-export interface ParticleEntity {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  color: string;
-  life: number;
-  maxLife: number;
-}
-
-export interface FloatingTextEntity {
-  x: number;
-  y: number;
+export interface FloatingScoreBadge {
+  id: number;
   text: string;
+  subtext?: string;
   color: string;
-  life: number;
-}
-
-export interface StarEntity {
-  x: number;
-  y: number;
-  size: number;
-  speed: number;
-  color: string;
-  twinklePhase: number;
+  screenX: number;
+  screenY: number;
+  opacity: number;
 }
 
 export interface StoryItem {
@@ -139,4 +143,8 @@ export interface HudSnapshot {
   enemiesDefeated: number;
   enemiesTotal: number;
   wordsCompleted: number;
+  chainCombo: number;
+  maxChainCombo: number;
+  chainSlots: ChainPhraseSlot[];
+  atmosphereLabel: string;
 }

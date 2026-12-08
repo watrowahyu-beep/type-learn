@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CameraPreset,
+  ChainPhraseSlot,
   EnemyEntity,
-  FloatingTextEntity,
+  FloatingScoreBadge,
   GameMode,
   GameStatus,
   HistoryEntry,
   HudSnapshot,
-  ParticleEntity,
   PlayerProfile,
-  ProjectileEntity,
-  StarEntity,
+  ProjectedEnemyLabel,
   StoryChallengeState,
 } from './types/game';
 import {
   MAX_LEVEL,
   STORIES_SEA,
   STORIES_SPACE,
-  generateWordForLevel,
+  generateConnectedLevelChain,
+  getAtmosphereInfo,
   getLevelConfig,
   getSeaCreatureByWordLength,
   getSpaceEnemyByWordLength,
@@ -29,14 +30,12 @@ import {
   recordSessionHistory,
   savePlayerProgress,
 } from './utils/storage';
-import {
-  getPlayerAnchor,
-  getWaterSurfaceY,
-  renderGameCanvas,
-} from './engine/canvasRenderer';
+import { Scene4DEngine } from './engine/scene4D';
 import { MenuScreen } from './components/MenuScreen';
 import { GameHud } from './components/GameHud';
 import { VirtualKeyboard } from './components/VirtualKeyboard';
+import { WordOverlay4D } from './components/WordOverlay4D';
+import { ChainSentenceRibbon } from './components/ChainSentenceRibbon';
 import { StoryModal } from './components/StoryModal';
 import { PauseModal } from './components/PauseModal';
 import { GameOverModal } from './components/GameOverModal';
@@ -56,24 +55,24 @@ interface EngineState {
   pausedTimeAccum: number;
   lastPauseStart: number;
   enemies: EnemyEntity[];
-  projectiles: ProjectileEntity[];
-  particles: ParticleEntity[];
-  floatingTexts: FloatingTextEntity[];
-  stars: StarEntity[];
   activeEnemyId: number | null;
   activeWordLabel: string;
+  levelChainPhrases: string[];
+  chainSlots: ChainPhraseSlot[];
+  nextExpectedChainIndex: number;
+  chainCombo: number;
+  maxChainCombo: number;
   enemiesToSpawnInLevel: number;
   enemiesSpawnedInLevel: number;
   enemiesDefeatedInLevel: number;
   spawnTimer: number;
   spawnInterval: number;
-  waveOffset: number;
-  boatRecoil: number;
-  screenShake: number;
-  canvasWidth: number;
-  canvasHeight: number;
+  travelDurationSec: number;
   levelTransitionPending: boolean;
 }
+
+const ENEMY_SPAWN_X = 12.6;
+const PLAYER_COLLISION_X = -6.7;
 
 function createInitialEngineState(): EngineState {
   return {
@@ -90,22 +89,19 @@ function createInitialEngineState(): EngineState {
     pausedTimeAccum: 0,
     lastPauseStart: 0,
     enemies: [],
-    projectiles: [],
-    particles: [],
-    floatingTexts: [],
-    stars: [],
     activeEnemyId: null,
     activeWordLabel: '-',
-    enemiesToSpawnInLevel: 3,
+    levelChainPhrases: [],
+    chainSlots: [],
+    nextExpectedChainIndex: 0,
+    chainCombo: 0,
+    maxChainCombo: 0,
+    enemiesToSpawnInLevel: 4,
     enemiesSpawnedInLevel: 0,
     enemiesDefeatedInLevel: 0,
-    spawnTimer: 0.35,
-    spawnInterval: 2.6,
-    waveOffset: 0,
-    boatRecoil: 0,
-    screenShake: 0,
-    canvasWidth: 800,
-    canvasHeight: 500,
+    spawnTimer: 0.05,
+    spawnInterval: 5.0,
+    travelDurationSec: 20.0,
     levelTransitionPending: false,
   };
 }
@@ -122,6 +118,7 @@ function buildHudSnapshot(engine: EngineState): HudSnapshot {
   const kpm =
     engine.startTime > 0 ? Math.round(engine.correctKeystrokes / elapsedMin) : 0;
   const storyStep = engine.level % 10 === 0 ? 10 : engine.level % 10;
+  const atmo = getAtmosphereInfo(engine.mode, engine.level);
 
   return {
     level: engine.level,
@@ -135,13 +132,17 @@ function buildHudSnapshot(engine: EngineState): HudSnapshot {
     enemiesDefeated: engine.enemiesDefeatedInLevel,
     enemiesTotal: engine.enemiesToSpawnInLevel,
     wordsCompleted: engine.wordsCompleted,
+    chainCombo: engine.chainCombo,
+    maxChainCombo: engine.maxChainCombo,
+    chainSlots: engine.chainSlots.map((slot) => ({ ...slot })),
+    atmosphereLabel: atmo.label,
   };
 }
 
 export default function App() {
   const engineRef = useRef<EngineState>(createInitialEngineState());
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const sceneEngineRef = useRef<Scene4DEngine | null>(null);
+  const canvasMountRef = useRef<HTMLDivElement | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
   const levelTimerRef = useRef<number | null>(null);
@@ -151,6 +152,7 @@ export default function App() {
 
   const [status, setStatus] = useState<GameStatus>('menu');
   const [mode, setMode] = useState<GameMode>('sea');
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('cinematic4d');
   const [playerName, setPlayerName] = useState<string>('');
   const [profiles, setProfiles] = useState<Record<string, PlayerProfile>>(() =>
     getProfiles()
@@ -164,6 +166,8 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot>(() =>
     buildHudSnapshot(engineRef.current)
   );
+  const [projectedLabels, setProjectedLabels] = useState<ProjectedEnemyLabel[]>([]);
+  const [floatingScores, setFloatingScores] = useState<FloatingScoreBadge[]>([]);
   const [storyChallenge, setStoryChallenge] =
     useState<StoryChallengeState | null>(null);
   const storyChallengeRef = useRef<StoryChallengeState | null>(null);
@@ -187,7 +191,7 @@ export default function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMsg(null);
-    }, 1800);
+    }, 2000);
   }, []);
 
   const clearPendingTimers = useCallback(() => {
@@ -209,65 +213,47 @@ export default function App() {
     }
   }, []);
 
-  const initStars = useCallback((w: number, h: number) => {
-    const colors = ['#ffffff', '#fde047', '#7dd3fc', '#f0abfc'];
-    const stars: StarEntity[] = [];
-    for (let i = 0; i < 65; i++) {
-      stars.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        size: Math.random() * 2.4 + 0.9,
-        speed: Math.random() * 38 + 14,
-        color: colors[i % colors.length],
-        twinklePhase: Math.random() * Math.PI * 2,
-      });
-    }
-    engineRef.current.stars = stars;
+  const refreshNextExpectedChainIndex = useCallback(() => {
+    const eng = engineRef.current;
+    const nextPending = eng.chainSlots.findIndex(
+      (s) => s.status === 'pending' || s.status === 'active'
+    );
+    eng.nextExpectedChainIndex =
+      nextPending === -1 ? eng.chainSlots.length : nextPending;
   }, []);
-
-  const resizeCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-
-    const rect = container.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(300, rect.width);
-    const h = Math.max(220, rect.height);
-
-    engineRef.current.canvasWidth = w;
-    engineRef.current.canvasHeight = h;
-
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    if (engineRef.current.stars.length === 0) {
-      initStars(w, h);
-    }
-  }, [initStars]);
 
   const setupLevel = useCallback(
     (levelNum: number) => {
       const eng = engineRef.current;
       const clamped = Math.min(Math.max(1, levelNum), MAX_LEVEL);
       const cfg = getLevelConfig(clamped);
+      const chainPhrases = generateConnectedLevelChain(
+        eng.mode,
+        clamped,
+        cfg.enemiesCount
+      );
 
       eng.level = clamped;
       eng.enemies = [];
-      eng.projectiles = [];
       eng.activeEnemyId = null;
-      eng.activeWordLabel = '-';
-      eng.enemiesToSpawnInLevel = cfg.enemiesCount;
+      eng.activeWordLabel = chainPhrases[0] || '-';
+      eng.levelChainPhrases = chainPhrases;
+      eng.chainSlots = chainPhrases.map((text, index) => ({
+        index,
+        text,
+        status: index === 0 ? 'active' : 'pending',
+      }));
+      eng.nextExpectedChainIndex = 0;
+      eng.enemiesToSpawnInLevel = chainPhrases.length;
       eng.enemiesSpawnedInLevel = 0;
       eng.enemiesDefeatedInLevel = 0;
-      eng.spawnTimer = 0.35;
+      eng.spawnTimer = 0.05;
       eng.spawnInterval = cfg.spawnInterval;
+      eng.travelDurationSec = cfg.travelDurationSec;
       eng.levelTransitionPending = false;
 
+      sceneEngineRef.current?.clearDynamicActors();
+      sceneEngineRef.current?.updateAtmosphere(clamped);
       syncHud();
     },
     [syncHud]
@@ -294,7 +280,7 @@ export default function App() {
 
       const updatedHistory = recordSessionHistory({
         name: eng.playerName,
-        mode: eng.mode === 'sea' ? 'Nelayan (Laut)' : 'Pesawat Angkasa',
+        mode: eng.mode === 'sea' ? 'Nelayan 4D (Laut)' : 'Angkasa 4D',
         level: eng.level,
         score: eng.score,
         accuracy: snap.accuracy,
@@ -386,7 +372,7 @@ export default function App() {
       setProfiles(updated);
       eng.status = 'playing';
       setStatus('playing');
-      showToast(`Level ${eng.level}`);
+      showToast(`Level ${eng.level} · Rantai Baru`);
     }
   }, [finishGame, setupLevel, showToast, syncStoryChallenge]);
 
@@ -427,7 +413,7 @@ export default function App() {
       if (isMatch) {
         eng.correctKeystrokes++;
         const nextIndex = sc.typedIndex + 1;
-        SoundFX.typeCorrect();
+        SoundFX.typeCorrect(eng.chainCombo);
         eng.score += 5;
 
         const pct = Math.round((nextIndex / sc.targetText.length) * 100);
@@ -494,34 +480,6 @@ export default function App() {
     [closeStoryAndContinue, showToast, syncHud, syncStoryChallenge]
   );
 
-  const createImpactParticles = useCallback(
-    (x: number, y: number, mainColor: string) => {
-      const colors = [mainColor, '#fde047', '#ffffff', '#38bdf8'];
-      for (let i = 0; i < 18; i++) {
-        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
-        const speed = 70 + Math.random() * 170;
-        engineRef.current.particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 40,
-          size: 4 + Math.random() * 5,
-          color: colors[i % colors.length],
-          life: 0.55 + Math.random() * 0.3,
-          maxLife: 0.85,
-        });
-      }
-    },
-    []
-  );
-
-  const spawnFloatingText = useCallback(
-    (x: number, y: number, text: string, color: string) => {
-      engineRef.current.floatingTexts.push({ x, y, text, color, life: 1.0 });
-    },
-    []
-  );
-
   const scheduleLevelAdvance = useCallback(
     (delayMs: number) => {
       const eng = engineRef.current;
@@ -546,7 +504,7 @@ export default function App() {
         } else {
           SoundFX.levelUp();
           setupLevel(completedLv + 1);
-          showToast(`Level ${engineRef.current.level}`);
+          showToast(`Level ${engineRef.current.level} · Rantai Kalimat Baru!`);
         }
       }, delayMs);
     },
@@ -557,13 +515,41 @@ export default function App() {
     (enemy: EnemyEntity) => {
       const eng = engineRef.current;
       eng.activeEnemyId = null;
-      eng.activeWordLabel = '-';
       enemy.isFalling = true;
-      enemy.vy = -130;
-      enemy.rotSpeed = (Math.random() > 0.5 ? 1 : -1) * 4.2;
+      enemy.vy = 4.2;
+      enemy.vz = -1.6;
+      enemy.rotSpeed = (Math.random() > 0.5 ? 1 : -1) * 4.5;
 
-      const playerPos = getPlayerAnchor(eng.mode, eng.canvasWidth, eng.canvasHeight);
-      eng.boatRecoil = 1.0;
+      // Check whether this enemy matched the sequential connected chain
+      const isChainMatch = enemy.chainIndex === eng.nextExpectedChainIndex;
+      if (isChainMatch) {
+        eng.chainCombo++;
+        eng.maxChainCombo = Math.max(eng.maxChainCombo, eng.chainCombo);
+      } else {
+        eng.chainCombo = 1;
+      }
+
+      // Mark slot completed & highlight next phrase in chain
+      if (eng.chainSlots[enemy.chainIndex]) {
+        eng.chainSlots[enemy.chainIndex].status = 'completed';
+      }
+      refreshNextExpectedChainIndex();
+      if (eng.chainSlots[eng.nextExpectedChainIndex]) {
+        eng.chainSlots[eng.nextExpectedChainIndex].status = 'active';
+        eng.activeWordLabel = eng.chainSlots[eng.nextExpectedChainIndex].text;
+      } else {
+        eng.activeWordLabel = '-';
+      }
+
+      // Trigger 4D visual & audio impacts
+      sceneEngineRef.current?.triggerRecoil(isChainMatch ? 1.15 : 0.9);
+      sceneEngineRef.current?.spawnShotFX(
+        enemy.x,
+        enemy.y,
+        enemy.z,
+        enemy.color,
+        isChainMatch && eng.chainCombo >= 2
+      );
 
       if (eng.mode === 'sea') {
         SoundFX.shootHarpoon();
@@ -571,38 +557,42 @@ export default function App() {
         SoundFX.shootLaser();
       }
 
-      eng.projectiles.push({
-        startX: playerPos.x + 45,
-        startY: playerPos.y - 5,
-        targetX: enemy.x,
-        targetY: enemy.y,
-        life: 0.28,
-        maxLife: 0.28,
-        mode: eng.mode,
-      });
+      if (isChainMatch && eng.chainCombo >= 2) {
+        window.setTimeout(() => SoundFX.chainConnect(eng.chainCombo), 70);
+      } else {
+        window.setTimeout(() => SoundFX.enemyFall(), 85);
+      }
 
-      window.setTimeout(() => SoundFX.enemyFall(), 90);
-      createImpactParticles(enemy.x, enemy.y, enemy.color);
-
-      const lengthBonus = enemy.word.length * 15;
-      const elapsedSec = Math.max(0.5, (performance.now() - enemy.spawnedAt) / 1000);
-      const speedBonus = Math.max(5, Math.round(60 / elapsedSec));
+      const lengthBonus = enemy.word.length * 14;
+      const elapsedSec = Math.max(0.6, (performance.now() - enemy.spawnedAt) / 1000);
+      const speedBonus = Math.max(8, Math.round(75 / elapsedSec));
       const accuracyBonus =
-        enemy.mistakes === 0 ? 25 : Math.max(0, 25 - enemy.mistakes * 8);
-      const totalEarned = lengthBonus + speedBonus + accuracyBonus;
+        enemy.mistakes === 0 ? 30 : Math.max(0, 30 - enemy.mistakes * 8);
+      const chainBonus = isChainMatch && eng.chainCombo >= 2 ? eng.chainCombo * 30 : 0;
+      const totalEarned = lengthBonus + speedBonus + accuracyBonus + chainBonus;
 
       eng.score += totalEarned;
       eng.wordsCompleted++;
       eng.enemiesDefeatedInLevel++;
 
-      spawnFloatingText(enemy.x, enemy.y - 26, `+${totalEarned}`, '#fde047');
+      sceneEngineRef.current?.spawnFloatingScore(
+        enemy.x,
+        enemy.y + 1.1,
+        enemy.z,
+        `+${totalEarned}`,
+        chainBonus > 0 ? '#fde047' : '#67e8f9',
+        chainBonus > 0 ? `Rantai ×${eng.chainCombo} (+${chainBonus})` : undefined
+      );
+
       syncHud();
 
       if (eng.enemiesDefeatedInLevel >= eng.enemiesToSpawnInLevel) {
-        scheduleLevelAdvance(620);
+        const fullSentence = eng.levelChainPhrases.join(' ');
+        showToast(`Kalimat Terhubung: "${fullSentence}"`);
+        scheduleLevelAdvance(950);
       }
     },
-    [createImpactParticles, scheduleLevelAdvance, spawnFloatingText, syncHud]
+    [refreshNextExpectedChainIndex, scheduleLevelAdvance, showToast, syncHud]
   );
 
   const processCharacterInput = useCallback(
@@ -621,12 +611,25 @@ export default function App() {
       );
 
       if (!target) {
-        const candidates = eng.enemies
-          .filter((e) => !e.isFalling && e.word[0] === char)
-          .sort((a, b) => a.x - b.x);
-        if (candidates.length > 0) {
-          target = candidates[0];
+        // Prioritize the next connected phrase in sequence if it starts with `char`
+        const nextChainCandidate = eng.enemies.find(
+          (e) =>
+            !e.isFalling &&
+            e.chainIndex === eng.nextExpectedChainIndex &&
+            e.word[0] === char
+        );
+
+        if (nextChainCandidate) {
+          target = nextChainCandidate;
           eng.activeEnemyId = target.id;
+        } else {
+          const candidates = eng.enemies
+            .filter((e) => !e.isFalling && e.word[0] === char)
+            .sort((a, b) => a.chainIndex - b.chainIndex || a.x - b.x);
+          if (candidates.length > 0) {
+            target = candidates[0];
+            eng.activeEnemyId = target.id;
+          }
         }
       }
 
@@ -637,7 +640,7 @@ export default function App() {
           target.typedIndex++;
           target.hitFlash = 1.0;
           eng.activeWordLabel = target.word;
-          SoundFX.typeCorrect();
+          SoundFX.typeCorrect(eng.chainCombo);
 
           if (target.typedIndex >= target.word.length) {
             defeatEnemy(target);
@@ -659,51 +662,58 @@ export default function App() {
 
   const spawnEnemy = useCallback(() => {
     const eng = engineRef.current;
-    const existingFirstChars = eng.enemies
-      .filter((e) => !e.isFalling)
-      .map((e) => e.word[0]);
+    const seqIdx = eng.enemiesSpawnedInLevel;
+    const word = eng.levelChainPhrases[seqIdx];
+    if (!word) return;
 
-    const word = generateWordForLevel(eng.level, existingFirstChars);
     const tpl =
       eng.mode === 'sea'
         ? getSeaCreatureByWordLength(word.length)
         : getSpaceEnemyByWordLength(word.length);
 
-    let minY: number;
-    let maxY: number;
+    // 3D world coordinates: Boat/Ship sits at x = -8.6; enemies enter from x = +12.5
+    // Stagger depth (z) and vertical lanes (y) so word badges stay crystal clear and separated
+    const laneMod = seqIdx % 3;
+    const baseZ = laneMod === 0 ? 1.5 : laneMod === 1 ? -0.4 : -2.2;
+    let baseY: number;
+
     if (eng.mode === 'sea') {
-      const waterTop = getWaterSurfaceY(eng.canvasHeight);
-      const safeMarginTop = tpl.radius + 30;
-      const safeMarginBottom = tpl.radius + 24;
-      minY = waterTop + safeMarginTop;
-      maxY = Math.max(minY + 25, eng.canvasHeight - safeMarginBottom);
+      // Swim below ocean surface (water surface is at Y = 2.0)
+      const seaLanes = [-0.4, -2.5, -4.1];
+      baseY = seaLanes[laneMod] + (Math.random() - 0.5) * 0.45;
     } else {
-      minY = Math.max(76, eng.canvasHeight * 0.22);
-      maxY = Math.max(minY + 60, eng.canvasHeight * 0.78);
+      const spaceLanes = [2.6, 0.2, -2.3];
+      baseY = spaceLanes[laneMod] + (Math.random() - 0.5) * 0.55;
     }
 
-    const yPos = minY + Math.random() * (maxY - minY);
-    const baseSpeed = Math.max(40, eng.canvasWidth * 0.052);
-    const levelSpeedBonus = eng.level * 0.35;
-    const lengthSpeedAdjust = word.length >= 9 ? 0.85 : 1.0;
+    // Kecepatan dihitung tepat agar durasi dari muncul sampai menabrak pemain = travelDurationSec (20s di Lv 1, -0,01s/level)
+    const travelDistance = Math.max(4, ENEMY_SPAWN_X - (PLAYER_COLLISION_X + tpl.radius));
+    const exactSpeed = travelDistance / eng.travelDurationSec;
 
     eng.enemies.push({
       id: Date.now() + Math.random(),
-      word,
+      chainIndex: seqIdx,
+      word: word.toLowerCase(),
       typedIndex: 0,
       mistakes: 0,
-      x: eng.canvasWidth + tpl.radius + 40,
-      y: yPos,
-      baseY: yPos,
-      speed: (baseSpeed + levelSpeedBonus) * lengthSpeedAdjust,
+      x: ENEMY_SPAWN_X,
+      y: baseY,
+      z: baseZ,
+      baseY,
+      baseZ,
+      speed: exactSpeed,
       radius: tpl.radius,
+      scale3D: tpl.scale3D,
       type: tpl.type,
       color: tpl.color,
       accent: tpl.accent,
       bobPhase: Math.random() * Math.PI * 2,
       isFalling: false,
       vy: 0,
-      rotation: 0,
+      vz: 0,
+      rotationX: 0,
+      rotationY: 0,
+      rotationZ: 0,
       rotSpeed: 0,
       hitFlash: 0,
       shakeTimer: 0,
@@ -716,70 +726,70 @@ export default function App() {
   const updateGame = useCallback(
     (dt: number) => {
       const eng = engineRef.current;
-      eng.waveOffset += dt * 2.4;
-      if (eng.boatRecoil > 0) eng.boatRecoil = Math.max(0, eng.boatRecoil - dt * 4);
-      if (eng.screenShake > 0) eng.screenShake = Math.max(0, eng.screenShake - dt * 4);
-
-      if (eng.mode === 'space') {
-        for (const s of eng.stars) {
-          s.x -= s.speed * dt;
-          if (s.x < 0) {
-            s.x = eng.canvasWidth;
-            s.y = Math.random() * eng.canvasHeight;
-          }
-        }
-      }
 
       if (eng.enemiesSpawnedInLevel < eng.enemiesToSpawnInLevel) {
         eng.spawnTimer -= dt;
         const activeCount = eng.enemies.filter((e) => !e.isFalling).length;
-        if (eng.spawnTimer <= 0 && activeCount < 4) {
+        if (eng.spawnTimer <= 0 && activeCount < 6) {
           spawnEnemy();
           eng.spawnTimer = eng.spawnInterval;
         }
       }
 
-      const playerPos = getPlayerAnchor(eng.mode, eng.canvasWidth, eng.canvasHeight);
-
       for (let i = eng.enemies.length - 1; i >= 0; i--) {
         const e = eng.enemies[i];
-        e.bobPhase += dt * 3.2;
+        e.bobPhase += dt * 2.8;
         if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 5);
         if (e.shakeTimer > 0) e.shakeTimer = Math.max(0, e.shakeTimer - dt);
 
         if (e.isFalling) {
-          e.vy += 680 * dt;
+          e.vy -= 14.5 * dt;
           e.y += e.vy * dt;
-          e.x += 25 * dt;
-          e.rotation += e.rotSpeed * dt;
-          if (e.y > eng.canvasHeight + 100) {
+          e.z += e.vz * dt;
+          e.x += 1.2 * dt;
+          e.rotationZ += e.rotSpeed * dt;
+          e.rotationX += e.rotSpeed * 0.65 * dt;
+          if (e.y < -12) {
             eng.enemies.splice(i, 1);
           }
           continue;
         }
 
         e.x -= e.speed * dt;
+        e.y = e.baseY + Math.sin(e.bobPhase) * 0.28;
+        e.z = e.baseZ + Math.cos(e.bobPhase * 0.7) * 0.18;
 
-        if (eng.mode === 'sea') {
-          const waterTopLimit = getWaterSurfaceY(eng.canvasHeight) + e.radius + 14;
-          const rawY = e.baseY + Math.sin(e.bobPhase) * 9;
-          e.y = Math.max(waterTopLimit, Math.min(eng.canvasHeight - e.radius - 10, rawY));
-        } else {
-          e.y = e.baseY + Math.sin(e.bobPhase) * 10;
-        }
-
-        if (e.x - e.radius <= playerPos.x + 35) {
+        // Collision threshold near player hero (x = -8.6)
+        if (e.x - e.radius <= PLAYER_COLLISION_X) {
           if (eng.activeEnemyId === e.id) {
             eng.activeEnemyId = null;
             eng.activeWordLabel = 'Awas!';
           }
 
+          if (eng.chainSlots[e.chainIndex]) {
+            eng.chainSlots[e.chainIndex].status = 'missed';
+          }
+          eng.chainCombo = 0;
+          refreshNextExpectedChainIndex();
+          if (eng.chainSlots[eng.nextExpectedChainIndex]) {
+            eng.chainSlots[eng.nextExpectedChainIndex].status = 'active';
+          }
+
+          const hitY = e.y;
+          const hitZ = e.z;
           eng.enemies.splice(i, 1);
           eng.lives--;
-          eng.screenShake = 1.0;
+
+          sceneEngineRef.current?.triggerScreenShake(1.1);
+          sceneEngineRef.current?.spawnBurstParticles(-7.0, hitY, hitZ, '#ef4444', 24);
+          sceneEngineRef.current?.spawnFloatingScore(
+            -6.8,
+            hitY + 1.1,
+            hitZ,
+            '-1 Nyawa!',
+            '#fb7185'
+          );
           SoundFX.hitPlayer();
-          createImpactParticles(playerPos.x + 30, e.y, '#ef4444');
-          spawnFloatingText(playerPos.x + 40, playerPos.y - 40, '-1 Nyawa!', '#ef4444');
           syncHud();
 
           if (eng.lives <= 0) {
@@ -789,40 +799,16 @@ export default function App() {
 
           eng.enemiesDefeatedInLevel++;
           if (eng.enemiesDefeatedInLevel >= eng.enemiesToSpawnInLevel && eng.lives > 0) {
-            scheduleLevelAdvance(350);
+            scheduleLevelAdvance(450);
           }
         }
       }
-
-      for (let i = eng.projectiles.length - 1; i >= 0; i--) {
-        eng.projectiles[i].life -= dt;
-        if (eng.projectiles[i].life <= 0) {
-          eng.projectiles.splice(i, 1);
-        }
-      }
-
-      for (let i = eng.particles.length - 1; i >= 0; i--) {
-        const p = eng.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 260 * dt;
-        p.life -= dt;
-        if (p.life <= 0) eng.particles.splice(i, 1);
-      }
-
-      for (let i = eng.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = eng.floatingTexts[i];
-        ft.y -= 45 * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) eng.floatingTexts.splice(i, 1);
-      }
     },
     [
-      createImpactParticles,
       finishGame,
+      refreshNextExpectedChainIndex,
       scheduleLevelAdvance,
       spawnEnemy,
-      spawnFloatingText,
       syncHud,
     ]
   );
@@ -855,14 +841,16 @@ export default function App() {
       eng.totalKeystrokes = 0;
       eng.correctKeystrokes = 0;
       eng.wordsCompleted = 0;
-      eng.particles = [];
-      eng.floatingTexts = [];
+      eng.chainCombo = 0;
+      eng.maxChainCombo = 0;
       eng.startTime = performance.now();
       eng.pausedTimeAccum = 0;
       eng.status = 'playing';
 
       syncStoryChallenge(null);
       setIsVictory(false);
+      setProjectedLabels([]);
+      setFloatingScores([]);
       setStatus('playing');
 
       if ('ontouchstart' in window || window.innerWidth < 768) {
@@ -870,23 +858,9 @@ export default function App() {
       }
 
       setupLevel(startLv);
-      showToast(`Mulai Level ${startLv}`);
-
-      window.requestAnimationFrame(() => {
-        resizeCanvas();
-        initStars(engineRef.current.canvasWidth, engineRef.current.canvasHeight);
-      });
+      showToast(`Level ${startLv} · Ketik 2 Kata Terhubung!`);
     },
-    [
-      clearPendingTimers,
-      initStars,
-      mode,
-      playerName,
-      resizeCanvas,
-      setupLevel,
-      showToast,
-      syncStoryChallenge,
-    ]
+    [clearPendingTimers, mode, playerName, setupLevel, showToast, syncStoryChallenge]
   );
 
   const pauseGame = useCallback(() => {
@@ -921,7 +895,7 @@ export default function App() {
       const snap = buildHudSnapshot(eng);
       const updatedHistory = recordSessionHistory({
         name: eng.playerName,
-        mode: eng.mode === 'sea' ? 'Nelayan (Laut)' : 'Pesawat Angkasa',
+        mode: eng.mode === 'sea' ? 'Nelayan 4D (Laut)' : 'Angkasa 4D',
         level: eng.level,
         score: eng.score,
         accuracy: snap.accuracy,
@@ -932,6 +906,8 @@ export default function App() {
 
     eng.status = 'menu';
     syncStoryChallenge(null);
+    setProjectedLabels([]);
+    setFloatingScores([]);
     setStatus('menu');
   }, [clearPendingTimers, syncStoryChallenge]);
 
@@ -958,6 +934,11 @@ export default function App() {
     setHistory([]);
   }, []);
 
+  const handleCameraPresetChange = useCallback((preset: CameraPreset) => {
+    setCameraPreset(preset);
+    sceneEngineRef.current?.setCameraPreset(preset);
+  }, []);
+
   // Global keyboard listener
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -976,7 +957,6 @@ export default function App() {
           resumeGame();
         }
       } else if (eng.status === 'story') {
-        // Ignore if user is typing directly in the hidden mobile input (handled by onChange)
         const targetEl = e.target as HTMLElement | null;
         if (targetEl && targetEl.tagName === 'INPUT') return;
 
@@ -991,67 +971,106 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleStoryTypingInput, pauseGame, processCharacterInput, resumeGame]);
 
-  // ResizeObserver for canvas container
+  // Mount & manage the 4D Three.js WebGL Engine inside its isolated container
+  const isInGameView = status !== 'menu';
   useEffect(() => {
-    if (status === 'menu') return;
+    if (!isInGameView) return;
+    const mountEl = canvasMountRef.current;
+    if (!mountEl) return;
 
-    resizeCanvas();
-    const container = containerRef.current;
+    const sceneEngine = new Scene4DEngine(mountEl);
+    sceneEngine.setMode(engineRef.current.mode, engineRef.current.level);
+    sceneEngine.setCameraPreset(cameraPreset);
+    sceneEngineRef.current = sceneEngine;
+
+    const handleResize = () => sceneEngine.resize();
     let ro: ResizeObserver | null = null;
-    if (container && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => resizeCanvas());
-      ro.observe(container);
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(mountEl);
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', handleResize);
 
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      if (ro) ro.disconnect();
+    // Software-WebGL-safe continuous loop with fenceSync afterDraw pacing
+    let frameId = 0;
+    let disposed = false;
+    let lastTimestamp = performance.now();
+
+    const afterDraw = (cb: () => void) => {
+      const gl = sceneEngine.renderer.getContext() as WebGL2RenderingContext;
+      const sync = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+      gl.flush();
+      const poll = () => {
+        if (disposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (sync && state === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
     };
-  }, [status, showVirtualKeyboard, resizeCanvas]);
 
-  // 60 FPS Canvas Game Loop
-  useEffect(() => {
-    if (status === 'menu') return;
-
-    let rafId = 0;
-    let lastTimestamp = 0;
-
-    const frame = (timestamp: number) => {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-      lastTimestamp = timestamp;
+    const tick = () => {
+      if (disposed) return;
+      const now = performance.now();
+      const dt = Math.min((now - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = now;
 
       const eng = engineRef.current;
-      if (eng.status === 'playing') {
+      const playing = eng.status === 'playing';
+      if (playing) {
         updateGame(dt);
       }
 
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
-      if (ctx) {
-        renderGameCanvas(ctx, {
-          mode: eng.mode,
-          width: eng.canvasWidth,
-          height: eng.canvasHeight,
-          waveOffset: eng.waveOffset,
-          boatRecoil: eng.boatRecoil,
-          screenShake: eng.screenShake,
-          activeEnemyId: eng.activeEnemyId,
-          enemies: eng.enemies,
-          projectiles: eng.projectiles,
-          particles: eng.particles,
-          floatingTexts: eng.floatingTexts,
-          stars: eng.stars,
-        });
-      }
+      const { labels, scores } = sceneEngine.updateAndRender(
+        dt,
+        eng.enemies,
+        eng.activeEnemyId,
+        eng.nextExpectedChainIndex,
+        eng.chainCombo,
+        playing
+      );
 
-      rafId = window.requestAnimationFrame(frame);
+      setProjectedLabels(labels);
+      setFloatingScores(scores);
+
+      if (sceneEngine.isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = window.requestAnimationFrame(tick);
+      }
     };
 
-    rafId = window.requestAnimationFrame(frame);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [status, updateGame]);
+    frameId = window.requestAnimationFrame(tick);
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      window.removeEventListener('resize', handleResize);
+      if (ro) ro.disconnect();
+      sceneEngine.dispose();
+      sceneEngineRef.current = null;
+    };
+    // Mount once per gameplay session; mode/level/camera updates flow via refs & methods
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInGameView]);
+
+  // Sync camera preset changes cleanly into active engine
+  useEffect(() => {
+    sceneEngineRef.current?.setCameraPreset(cameraPreset);
+  }, [cameraPreset]);
+
+  // Trigger resize when virtual keyboard toggles
+  useEffect(() => {
+    if (isInGameView) {
+      const id = window.setTimeout(() => sceneEngineRef.current?.resize(), 30);
+      return () => window.clearTimeout(id);
+    }
+  }, [showVirtualKeyboard, isInGameView]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -1091,18 +1110,42 @@ export default function App() {
             onPause={pauseGame}
           />
 
-          <main ref={containerRef} className="flex-1 relative w-full overflow-hidden">
-            <canvas ref={canvasRef} className="block w-full h-full" />
+          <main
+            onPointerMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+              const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+              sceneEngineRef.current?.setPointerOffset(nx, ny);
+            }}
+            onPointerLeave={() => {
+              sceneEngineRef.current?.setPointerOffset(0, 0);
+            }}
+            className="flex-1 relative w-full overflow-hidden bg-slate-950"
+          >
+            {/* Dedicated isolated WebGL canvas mount container */}
+            <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
+
+            {/* Crisp 3D-projected semantic DOM word badges & score popups */}
+            <WordOverlay4D labels={projectedLabels} floatingScores={floatingScores} />
 
             {/* Floating Toast Notification */}
             <div
               aria-live="polite"
-              className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-5 py-2 rounded-2xl bg-amber-400 text-slate-950 font-display font-bold text-sm sm:text-base shadow-lg transition-opacity duration-200 z-10 whitespace-nowrap ${
+              className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-5 py-2 rounded-2xl bg-amber-400 text-slate-950 font-display font-bold text-sm sm:text-base shadow-lg transition-opacity duration-200 z-30 max-w-[92vw] text-center ${
                 toastMsg ? 'opacity-100' : 'opacity-0'
               }`}
             >
               {toastMsg ?? ''}
             </div>
+
+            {/* Collapsible Connected Sentence Ribbon & 4D Camera Dock */}
+            <ChainSentenceRibbon
+              slots={hud.chainSlots}
+              chainCombo={hud.chainCombo}
+              atmosphereLabel={hud.atmosphereLabel}
+              cameraPreset={cameraPreset}
+              onCameraPresetChange={handleCameraPresetChange}
+            />
           </main>
 
           <VirtualKeyboard

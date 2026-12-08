@@ -18,7 +18,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onReturnToMenu,
 }) => {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/88">
       <div
         className={`w-full max-w-md bg-white rounded-3xl border-4 shadow-2xl p-6 sm:p-7 text-center ${
           isVictory ? 'border-amber-400' : 'border-rose-400'

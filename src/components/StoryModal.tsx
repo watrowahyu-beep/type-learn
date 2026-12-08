@@ -47,7 +47,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
         : 'text-slate-600';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/88 overflow-y-auto">
       <div className="w-full max-w-2xl bg-white rounded-3xl border-4 border-amber-400 shadow-2xl p-5 sm:p-7 relative my-auto">
         {/* Top Metadata & Timer Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200">

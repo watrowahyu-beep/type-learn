@@ -92,17 +92,21 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({
         {/* Header */}
         <header className="text-center mb-8">
           <p className="text-xs sm:text-sm font-extrabold tracking-wide text-sky-700 mb-2">
-            Belajar Mengetik Bahasa Indonesia
+            Edisi 4D Interaktif
+            <span className="mx-2 text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            Rantai 2 Kata Terhubung
             <span className="mx-2 text-slate-300" aria-hidden="true">
               ·
             </span>
             Level 1 – 1.000
           </p>
           <h1 className="text-4xl sm:text-5xl font-display font-bold text-slate-900 tracking-tight text-balance">
-            Ketik Petualang
+            Ketik Petualang 4D
           </h1>
           <p className="text-slate-600 font-semibold text-sm sm:text-base mt-2 max-w-xl mx-auto">
-            Ketik kata pada hewan laut atau meteor angkasa, lalu selesaikan cerita setiap 10 level.
+            Mulai dari 2 kata sederhana yang saling terhubung menjadi kalimat petualangan di dunia 4D, lalu pecahkan cerita tiap 10 level.
           </p>
         </header>
 
